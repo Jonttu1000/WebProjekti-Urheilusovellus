@@ -28,3 +28,16 @@ export const createProduct = async (product) => {
 
     return data;
 };
+
+export const getProducts = async () => {
+    const response = await fetch(`${BASE_URL}`);
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || "Failed to fetch products");
+    }
+
+    return data;
+};
+
