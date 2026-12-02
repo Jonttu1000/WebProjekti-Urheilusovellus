@@ -1,14 +1,16 @@
 import { useState } from "react";
 import AddProductModal from "../../components/admin/AddProductModal.jsx";
+import { createProduct } from "../../services/productApi.js";
 
 const ManageProducts = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [message, setMessage] = useState("");
 
   const handleAddProduct = (productData) => {
-    console.log("Product form data:", productData);
+    const createdProduct = createProduct(productData)
 
-    // Tässä vaiheessa ei vielä tallenneta tietokantaan!
+    setMessage(`Product "${createdProduct.name}" created successfully!`);
+
     setMessage("Form submitted (demo only — not saved to database).");
 
     setIsModalOpen(false);

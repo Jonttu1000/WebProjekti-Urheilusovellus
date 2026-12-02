@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { getAdminData } from "../../services/adminDataApi.js";
 
 const initialForm = {
   name: "",
@@ -10,12 +11,44 @@ const initialForm = {
   isActive: true,
 };
 
+
 const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
   const dialogRef = useRef(null);
 
   const [form, setForm] = useState(initialForm);
   const [image, setImage] = useState(null);
 
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  const [brands, setBrands] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loadingOptions, setLoadingOptions] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    setLoadingOptions(true);
+    
+    Promise.all([
+      getAdminData("brands"),
+      getAdminData("categories")
+    ]).then(([brandsData, categoriesData]) => {
+      if (!cancelled) {
+        setBrands(brandsData);
+        setCategories(categoriesData.filter((category) => category.isActive));
+      }
+    }).catch((error) => {
+      if (!cancelled) {
+        setLoadingOptions(false);
+      }
+    }).finally(() => {
+      if (!cancelled) {
+        setLoadingOptions(false);
+      }
+    });
+
+  }, [isOpen]);
   // Avataan tai suljetaan HTML-dialog tilan perusteella
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -42,26 +75,43 @@ const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
     setImage(selectedImage);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    onSubmit({
-      ...form,
-      image,
-    });
+    const formElement = event.currentTarget;
 
-    // Tyhjennetään lomake
-    setForm(initialForm);
-    setImage(null);
-    event.currentTarget.reset();
+    setSaving(true);
+    setSaveError("");
+
+    try {
+      await onSubmit({ ...form, image });
+
+      setForm(initialForm);
+      setImage(null);
+      formElement.reset();
+    } catch (error) {
+      setSaveError(error.message || "Failed to save product");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <dialog className="admin-modal" ref={dialogRef} onClose={onClose} aria-labelledby="add-product-title">
+    <dialog
+      className="admin-modal"
+      ref={dialogRef}
+      onClose={onClose}
+      aria-labelledby="add-product-title"
+    >
       <header className="admin-modal__header">
         <h2 id="add-product-title">Add Product</h2>
 
-        <button type="button" className="admin-modal__close" onClick={onClose} aria-label="Close dialog">
+        <button
+          type="button"
+          className="admin-modal__close"
+          onClick={onClose}
+          aria-label="Close dialog"
+        >
           ×
         </button>
       </header>
@@ -172,13 +222,23 @@ const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
           </label>
         </div>
 
+        {saveError && <p role="alert">{saveError}</p>}
+
         <footer className="admin-modal__footer">
-          <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>
+          <button
+            type="button"
+            className="admin-button admin-button--secondary"
+            onClick={onClose}
+          >
             Cancel
           </button>
 
-          <button type="submit" className="admin-button admin-button--primary">
-            Save Product
+          <button
+            type="submit"
+            className="admin-button admin-button--primary"
+            disabled={saving}
+          >
+            {saving ? "Saving..." : "Save Product"}
           </button>
         </footer>
       </form>

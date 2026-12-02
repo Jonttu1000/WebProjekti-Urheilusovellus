@@ -2,6 +2,9 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import adminDataRoutes from "./routes/adminDataRoutes.js";
+import multer from "multer";
+import productRoutes from "./routes/productRoutes.js";
+import { uploadDir } from "./utils/imageStorage.js";
 
 const app = express();
 
@@ -13,11 +16,30 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use("/api/admin/data", adminDataRoutes);
 
+app.use("/api/admin/products", productRoutes);
+app.use("/uploads", express.static(uploadDir));
+
 // Palvelimen terveystarkistus
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
     message: "Urheilukaupan API toimii!",
+  });
+});
+
+app.use((error, req, res, next) => {
+  if (error instanceof multer.MulterError) {
+    return res.status(
+      error.code === "LIMIT_FILE_SIZE" ? 413 : 400
+    ).json({
+      error: error.message,
+    });
+  }
+
+  console.error(error);
+
+  res.status(500).json({
+    error: "Internal server error",
   });
 });
 
