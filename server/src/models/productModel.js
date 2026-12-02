@@ -1,12 +1,37 @@
 import pool from "../config/database.js";
 
+const buildVariantSku = (baseSku, option, hasAttribute) => {
+  if (!hasAttribute) {
+    return baseSku;
+  }
+
+  const sufix = option.label
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `${baseSku}-${sufix}`;
+};
+
 export const createProduct = async (product) => {
+  const { variantConfig } = product;
+
+  const hasAttribute = Boolean(variantConfig.attribute);
+
+  const variants = variantConfig.options.map((option) => ({
+    ...option,
+    sku: buildVariantSku(product.sku, option, hasAttribute),
+  }));
+
+  if (new Set(variants.map((v) => v.sku)).size !== variants.length) {
+    throw new Error("Duplicate SKUs generated for product variants.");
+  }
+
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
 
-    //Luodaan tuote
+    //Luodaan yhteinen product rivi
     const [productResult] = await connection.execute(
       `
             INSERT INTO products
@@ -23,32 +48,45 @@ export const createProduct = async (product) => {
     );
 
     const productId = productResult.insertId;
+    const variantIds = [];
 
-    //Luodaan tuotteelle 1 perusvariantti
-    const [variantResult] = await connection.execute(
-      `INSERT INTO product_variants
-            (product_id, sku, is_active)
-            VALUES (?, ?, ?)`,
-      [productId, product.sku, Number(product.isActive)],
-    );
+    //Luodaan jokainen variantti rivi
+    for (const variant of variants) {
+      const [variantResult] = await connection.execute(
+        `INSERT INTO product_variants
+                (product_id, sku, is_active)
+                VALUES (?, ?, ?)`,
+        [productId, variant.sku, Number(product.isActive)],
+      );
 
-    const variantId = variantResult.insertId;
+      const variantId = variantResult.insertId;
+      variantIds.push(variantId);
 
-    //Luodaan tuotteelle 1 perusvariaatiohinta
-    await connection.execute(
-      `
-            INSERT INTO variant_prices
-            (variant_id, price_cents)
-            VALUES (?, ?)`,
-      [variantId, product.priceCents],
-    );
+      //Tallennetaan variantin hinta
+      await connection.execute(
+        `
+                INSERT INTO variant_prices
+                (variant_id, price_cents)
+                VALUES (?, ?)`,
+        [variantId, product.priceCents],
+      );
 
-    //Tallenteen mahdollinen kuva
+      if (hasAttribute) {
+        await connection.execute(
+          `INSERT INTO variant_attribute_values
+                (variant_id, attribute_id, attribute_value_id)
+                VALUES (?, ?, ?)`,
+          [variantId, variantConfig.attribute.id, variant.attributeValueId],
+        );
+      }
+    }
+
+    //Yhteinen kuva tuotteelle, ei variantille
     if (product.imageUrl) {
       await connection.execute(
         `INSERT INTO product_images
-                (product_id, image_url, alt_text)
-                VALUES (?, ?, ?)`,
+              (product_id, image_url, alt_text)
+              VALUES (?, ?, ?)`,
         [productId, product.imageUrl, product.name],
       );
     }
@@ -57,9 +95,10 @@ export const createProduct = async (product) => {
 
     return {
       id: productId,
-      varaintId: variantId,
       name: product.name,
       imageUrl: product.imageUrl,
+      variants,
+      variantCount: variants.length,
     };
   } catch (error) {
     await connection.rollback();

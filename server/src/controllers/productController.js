@@ -1,6 +1,7 @@
 import { createProduct, getAllProducts } from "../models/productModel.js";
 
 import { saveProductImage, deleteProductImage } from "../utils/imageStorage.js";
+import { getCategoryVariantOptions } from "../models/categoryVariantModel.js";
 
 export const postProduct = async (req, res, next) => {
   let savedImage = null;
@@ -12,6 +13,8 @@ export const postProduct = async (req, res, next) => {
     const [euros, decimals = ""] = price.split(".");
 
     const priceCents = Number(euros) * 100 + Number(decimals.padEnd(2, "0"));
+
+    const variantOptions = await getCategoryVariantOptions(Number(categoryId));
 
     if (req.file) {
       savedImage = await saveProductImage(req.file);
@@ -26,6 +29,7 @@ export const postProduct = async (req, res, next) => {
       priceCents,
       isActive: isActive === true || isActive === "true",
       imageUrl: savedImage?.imageUrl ?? null,
+      variantConfig: variantOptions,
     };
 
     const createdProduct = await createProduct(product);
@@ -41,7 +45,7 @@ export const postProduct = async (req, res, next) => {
         }
     }
 
-    if(error.satus === 400) {
+    if(error.status === 400) {
         return res.status(400).json({ error: error.message });
     }
 
