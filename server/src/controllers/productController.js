@@ -1,4 +1,4 @@
-import { createProduct } from "../models/productModel.js";
+import { createProduct, getAllProducts } from "../models/productModel.js";
 
 import { saveProductImage, deleteProductImage } from "../utils/imageStorage.js";
 
@@ -51,4 +51,14 @@ export const postProduct = async (req, res, next) => {
 
     next(error);
   }
+};
+
+export const getProducts = async (req, res, next) => {
+    try {
+        const products = await getAllProducts();
+
+        res.json(products);
+    } catch (error) {
+        next(error);
+    }
 };

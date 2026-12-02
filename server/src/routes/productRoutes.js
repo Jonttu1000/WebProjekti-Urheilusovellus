@@ -3,7 +3,7 @@ import { body } from "express-validator";
 
 import { validateRequest } from "../middlewares/validation.js";
 import { uploadProductImage } from "../middlewares/productUpload.js";
-import { postProduct } from "../controllers/productController.js";
+import { postProduct, getProducts } from "../controllers/productController.js";
 
 const router = Router();
 
@@ -58,5 +58,6 @@ router.post("/",
   postProduct
 );
 
+router.get("/", getProducts);
 
 export default router;
