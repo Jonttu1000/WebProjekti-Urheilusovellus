@@ -7,10 +7,10 @@ export const createProduct = async (product) => {
         await connection.beginTransaction();
 
         //Luodaan tuote
-        const [productResult] = await connection.excecute(
+        const [productResult] = await connection.execute(
             `
-            INSERT INTO PRODUCTS
-            (name, description, brand_id, category_id, is_active),
+            INSERT INTO products
+            (name, description, brand_id, category_id, is_active)
             VALUES (?, ?, ?, ?, ?)
             `,
             [
@@ -38,7 +38,7 @@ export const createProduct = async (product) => {
         //Luodaan tuotteelle 1 perusvariaatiohinta
         await connection.execute(`
             INSERT INTO variant_prices
-            (variantId, price_cents)
+            (variant_id, price_cents)
             VALUES (?, ?)`,
             [variantId, product.priceCents]
         );
@@ -48,7 +48,7 @@ export const createProduct = async (product) => {
             await connection.execute(
                 `INSERT INTO product_images
                 (product_id, image_url, alt_text)
-                VALUES (?, ?)`,
+                VALUES (?, ?, ?)`,
                 [productId, product.imageUrl, product.name]
             );
         }

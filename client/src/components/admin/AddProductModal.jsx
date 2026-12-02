@@ -36,7 +36,7 @@ const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
     ]).then(([brandsData, categoriesData]) => {
       if (!cancelled) {
         setBrands(brandsData);
-        setCategories(categoriesData.filter((category) => category.isActive));
+        setCategories(categoriesData.filter((category) => category.is_active));
       }
     }).catch((error) => {
       if (!cancelled) {
@@ -149,8 +149,12 @@ const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
             onChange={handleChange}
           >
             <option value="">Select brand</option>
-            <option value="1">Nike</option>
-            <option value="2">Adidas</option>
+            {brands.map((brand) => {
+              return (<option key={brand.id} value={brand.id}>
+                {brand.name}
+              </option>
+            )
+            })}
           </select>
         </div>
 
@@ -164,9 +168,13 @@ const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
             required
           >
             <option value="">Select category</option>
-            <option value="1">Clothing</option>
-            <option value="2">Equipment</option>
-            <option value="3">Supplements</option>
+
+            {categories.map((category) => {
+              return (<option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            )
+            })}
           </select>
         </div>
 
@@ -236,7 +244,7 @@ const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
           <button
             type="submit"
             className="admin-button admin-button--primary"
-            disabled={saving}
+            disabled={saving || loadingOptions || !brands.length || !categories.length}
           >
             {saving ? "Saving..." : "Save Product"}
           </button>

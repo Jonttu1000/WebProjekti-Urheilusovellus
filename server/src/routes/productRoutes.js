@@ -57,3 +57,6 @@ router.post("/",
   validateRequest,
   postProduct
 );
+
+
+export default router;

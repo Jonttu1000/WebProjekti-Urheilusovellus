@@ -6,8 +6,8 @@ const ManageProducts = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [message, setMessage] = useState("");
 
-  const handleAddProduct = (productData) => {
-    const createdProduct = createProduct(productData)
+  const handleAddProduct = async (productData) => {
+    const createdProduct = await createProduct(productData)
 
     setMessage(`Product "${createdProduct.name}" created successfully!`);
 
