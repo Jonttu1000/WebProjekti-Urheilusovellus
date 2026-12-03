@@ -4,6 +4,8 @@ import { body } from "express-validator";
 import { validateRequest } from "../middlewares/validation.js";
 import { uploadProductImage } from "../middlewares/productUpload.js";
 import { postProduct, getProducts } from "../controllers/productController.js";
+import { authenticateToken } from "../middlewares/authentication.js";
+import { requireAdmin } from "../middlewares/requireAdmin.js";
 
 const router = Router();
 
@@ -52,6 +54,8 @@ const productFields = [
 ];
 
 router.post("/",
+  authenticateToken,
+  requireAdmin,
   uploadProductImage,
   productFields,
   validateRequest,

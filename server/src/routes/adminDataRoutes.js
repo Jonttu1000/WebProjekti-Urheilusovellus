@@ -3,6 +3,9 @@ import { body, param } from "express-validator";
 
 import { validateRequest } from "../middlewares/validation.js";
 
+import { authenticateToken } from "../middlewares/authentication.js";
+import { requireAdmin } from "../middlewares/requireAdmin.js";
+
 import {
   getBrands,
   postBrand,
@@ -68,21 +71,21 @@ const idField = [param("id").isInt({ min: 1 }).withMessage("Invalid ID")];
 router
   .route("/brands")
   .get(getBrands)
-  .post(brandFields, validateRequest, postBrand);
+  .post(authenticateToken, requireAdmin, brandFields, validateRequest, postBrand);
 
 router
   .route("/brands/:id")
-  .patch(idField, brandFields, validateRequest, patchBrand);
+  .patch(authenticateToken, requireAdmin, idField, brandFields, validateRequest, patchBrand);
 
 // === CATEGORIES ROUTES ===
 
 router
   .route("/categories")
   .get(getCategories)
-  .post(categoryFields, validateRequest, postCategory);
+  .post(authenticateToken, requireAdmin, categoryFields, validateRequest, postCategory);
 
 router
   .route("/categories/:id")
-  .patch(idField, categoryFields, validateRequest, patchCategory);
+  .patch(authenticateToken, requireAdmin, idField, categoryFields, validateRequest, patchCategory);
 
 export default router;
