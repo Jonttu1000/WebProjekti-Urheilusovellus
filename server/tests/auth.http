@@ -1,0 +1,16 @@
+### Kirjaudu sisään
+# @name login
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "YOUR_TEST_PASSWORD"
+}
+
+### Hae kirjautunut käyttäjä
+GET http://localhost:3000/api/auth/me
+Authorization: Bearer {{login.response.body.token}}
+
+### Testaa ilman tokenia
+GET http://localhost:3000/api/auth/me

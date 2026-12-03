@@ -5,6 +5,7 @@ import adminDataRoutes from "./routes/adminDataRoutes.js";
 import multer from "multer";
 import productRoutes from "./routes/productRoutes.js";
 import { uploadDir } from "./utils/imageStorage.js";
+import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
@@ -18,6 +19,8 @@ app.use("/api/admin/data", adminDataRoutes);
 
 app.use("/api/admin/products", productRoutes);
 app.use("/uploads", express.static(uploadDir));
+
+app.use("/api/auth", authRoutes);
 
 // Palvelimen terveystarkistus
 app.get("/api/health", (req, res) => {
