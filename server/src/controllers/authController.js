@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 
-import { findUserByEmail } from "../models/authModel.js";
+import { findUserByEmail, createUser } from "../models/authModel.js";
 
 // POST /api/auth/login
 export const postLogin = async (req, res, next) => {
@@ -60,4 +60,33 @@ export const getMe = (req, res) => {
         email,
         role
     });
+};
+
+// POST /api/auth/register
+export const postRegister = async (req, res, next) => {
+    try {
+        const { firstName, lastName, phone, email, password } = req.body;
+
+        // salasanan hash-arvon luominen
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        const newUser = await createUser({
+            firstName,
+            lastName,
+            phone: phone || null,
+            email: email.trim().toLowerCase(),
+            passwordHash,
+        });
+
+        res.status(201).json({
+            user: newUser,
+            message: "User registered successfully",
+        });
+    } catch (error) {
+        if (error.code === "ER_DUP_ENTRY") {
+            return res.status(400).json({ error: "Email must be unique." });
+        }
+        
+        next(error);
+    }
 };

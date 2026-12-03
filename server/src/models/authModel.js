@@ -22,3 +22,48 @@ export const findUserByEmail = async (email) => {
 
   return rows[0] ?? null;
 };
+
+export const createUser = async (userData) => {
+    const { firstName, lastName, phone, email, passwordHash } = userData;
+
+    const connection = await pool.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        // Luodaan käyttäjä (Automaattisesti customer-rooli)
+        const [result] = await connection.execute(`
+            INSERT INTO users (first_name, last_name, phone, role)
+            VALUES (?, ?, ?, 'CUSTOMER')`,
+            [firstName, lastName, phone]
+        );
+
+        const userId = result.insertId;
+
+        //Tallennetaan kirjautumistiedot
+
+        await connection.execute(`
+            INSERT INTO user_credentials (user_id, email, password_hash)
+            VALUES (?, ?, ?)`,
+            [userId, email, passwordHash]
+        );
+
+        await connection.commit();
+
+        return {
+            id: userId,
+            firstName,
+            lastName,
+            phone,
+            email,
+            role: 'CUSTOMER'
+        };
+
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
+};
+
