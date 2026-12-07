@@ -85,6 +85,14 @@ body {
   color: var(--surface);
 }
 
+.logo-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
 .brand-mark {
   background-color: var(--gold);
   color: var(--ink);
@@ -309,6 +317,14 @@ body {
   min-height: 130px;
 }
 
+.tile-btn,
+.card-btn {
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
 .tile-light {
   background-color: var(--soft);
   color: var(--ink);
@@ -356,6 +372,110 @@ body {
 
 .announcement-bar a:hover {
   text-decoration: underline;
+}
+
+/* Seurantapolku (Breadcrumb) */
+.breadcrumb-bar {
+  background-color: var(--soft);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+
+.breadcrumb-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+.breadcrumb-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.breadcrumb-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.breadcrumb-sep {
+  color: var(--muted);
+}
+
+.breadcrumb-current {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Yhteiset painikkeet */
+.link-reset-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.link-reset-btn:hover {
+  text-decoration: underline;
+}
+
+.inline-link {
+  display: inline;
+  color: var(--gold);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.primary-btn,
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 3px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.primary-btn {
+  background-color: var(--ink);
+  color: var(--surface);
+  border: 1px solid var(--ink);
+}
+
+.primary-btn:hover {
+  background-color: var(--steel);
+}
+
+.secondary-btn {
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.secondary-btn:hover {
+  background-color: var(--soft);
+}
+
+.full-width {
+  width: 100%;
+}
+
+.muted-subtitle {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.88rem;
 }
 
 /* Pääsisältö */
@@ -439,6 +559,8 @@ body {
   background-color: var(--surface);
   color: var(--ink);
   text-decoration: none;
+  border: none;
+  cursor: pointer;
   font-weight: 700;
   font-size: 0.88rem;
   padding: 10px 16px;
@@ -458,6 +580,8 @@ body {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 14px;
 }
 
@@ -538,6 +662,242 @@ body {
   opacity: 0.85;
 }
 
+/* Tuotesivu */
+.products-view {
+  padding-top: 8px;
+}
+
+.products-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.status-box {
+  background-color: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 24px;
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.error-box {
+  border-color: var(--red);
+  background-color: #fef2f2;
+  color: var(--red);
+}
+
+.live-products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.product-card {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.product-thumb {
+  height: 180px;
+  background-color: var(--soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.product-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-placeholder-img {
+  font-weight: 700;
+  color: var(--muted);
+  padding: 16px;
+  text-align: center;
+}
+
+.product-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 10px;
+}
+
+.product-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.product-meta span {
+  background-color: var(--soft);
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+
+.product-body h3 {
+  font-size: 1.05rem;
+}
+
+.product-desc {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.product-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.product-price {
+  font-size: 1.1rem;
+}
+
+.product-card-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fav-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.fav-btn.is-fav {
+  color: var(--red);
+  border-color: var(--red);
+  background-color: #fef2f2;
+}
+
+/* Ostoskori */
+.cart-view {
+  padding-top: 8px;
+}
+
+.cart-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+  margin-top: 18px;
+  align-items: start;
+}
+
+.cart-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cart-item-row {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cart-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cart-item-info small {
+  color: var(--muted);
+}
+
+.cart-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qty-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qty-btn:hover {
+  background-color: var(--soft);
+}
+
+.row-total {
+  min-width: 78px;
+  text-align: right;
+}
+
+.remove-btn {
+  background: none;
+  border: none;
+  color: var(--red);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 6px 8px;
+}
+
+.remove-btn:hover {
+  text-decoration: underline;
+}
+
+.cart-summary {
+  background-color: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cart-summary h3 {
+  font-size: 1.1rem;
+}
+
+.summary-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.92rem;
+}
+
 /* Responsiivisuus */
 @media (max-width: 960px) {
   .promo-hero {
@@ -550,7 +910,8 @@ body {
 
   .dropdown-grid,
   .dropdown-links-col,
-  .dropdown-cards-col {
+  .dropdown-cards-col,
+  .cart-layout {
     grid-template-columns: 1fr;
   }
 }
@@ -569,3 +930,71 @@ body {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.primary-btn,
+.secondary-btn,
+.qty-btn,
+.fav-btn,
+.btn-light,
+.nav-cat-btn,
+.showcase-card,
+.visual-tile {
+  transition:
+          background-color 0.16s ease,
+          color 0.16s ease,
+          border-color 0.16s ease,
+          box-shadow 0.16s ease,
+          transform 0.12s ease;
+}
+
+/* Tummat pääpainikkeet (Lisää koriin, Siirry kassalle) syttyvät kullaksi */
+.primary-btn:hover {
+  background-color: var(--gold);
+  color: var(--ink);
+  border-color: var(--gold);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+  transform: translateY(-1px);
+}
+
+/* Vaaleat toimintopainikkeet (Jatka ostoksia, Päivitä lista, Takaisin etusivulle) */
+.secondary-btn:hover {
+  background-color: var(--soft);
+  border-color: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.22);
+  transform: translateY(-1px);
+}
+
+/* Ostoskorin + ja - napit */
+.qty-btn:hover {
+  background-color: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+}
+
+/* Suosikki-sydän */
+.fav-btn:hover {
+  border-color: var(--gold);
+  background-color: #fffbeb;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.25);
+  transform: translateY(-1px);
+}
+
+/* Hero-bannerin painikkeet */
+.btn-light:hover {
+  background-color: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.4);
+  transform: translateY(-1px);
+}
+
+/* Klikkauksen painalluspalaute */
+.primary-btn:active,
+.secondary-btn:active,
+.qty-btn:active,
+.fav-btn:active,
+.btn-light:active {
+  transform: translateY(0);
+}
+
