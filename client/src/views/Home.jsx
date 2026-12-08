@@ -1,5 +1,57 @@
-import { useEffect, useMemo, useState } from 'react';
+import PostiPickupMap from '../components/PostiPickupMap.jsx';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getProducts } from '../services/productApi.js';
+import { createOrder } from '../services/orderApi.js';
 import '../styles/Home.css';
+
+const WAREHOUSE_INFO = {
+  name: 'Aktiivi Keskusvarasto',
+  address: 'Postimiehenkuja 1, 01530 Vantaa, Finland',
+};
+
+// Väliaikaiset tuotteet siltä varalta, että back-end ei ole käynnissä
+const FALLBACK_PRODUCTS = [
+  {
+    id: 1,
+    name: '100% Creatine Monohydrate 500g',
+    description: 'Mikronisoitu kreatiinimonohydraatti voimaan ja tehoon.',
+    sku: 'AKT-CRE-500',
+    price: 19.9,
+    categoryName: 'Kreatiini',
+    brandName: 'Aktiivi',
+    isActive: true,
+  },
+  {
+    id: 2,
+    name: 'Whey Protein Isolate 900g',
+    description: 'Nopeasti imeytyvä heraproteiini-isolaatti palautumiseen.',
+    sku: 'AKT-WHEY-900',
+    price: 34.9,
+    categoryName: 'Heraproteiini (Whey)',
+    brandName: 'Aktiivi',
+    isActive: true,
+  },
+  {
+    id: 3,
+    name: 'Pre-Workout Surge 300g',
+    description: 'Energiaa ja keskittymistä ennen treeniä.',
+    sku: 'AKT-PWO-300',
+    price: 27.5,
+    categoryName: 'Pre-workout (PWO)',
+    brandName: 'Aktiivi',
+    isActive: true,
+  },
+  {
+    id: 4,
+    name: 'Aktiivi Pro Shaker 700ml',
+    description: 'Tiivis treenishakeri selkeällä mitta-asteikolla.',
+    sku: 'AKT-SHK-700',
+    price: 9.9,
+    categoryName: 'Shakerit & Varusteet',
+    brandName: 'Aktiivi',
+    isActive: true,
+  },
+];
 
 const NAV_CATEGORIES = [
   {
@@ -123,7 +175,7 @@ const normalizeProduct = (raw, index) => {
 const formatEur = (value) => `${Number(value || 0).toFixed(2).replace('.', ',')} €`;
 
 export default function Home() {
-  const [currentView, setCurrentView] = useState('home'); // 'home' | 'products' | 'cart'
+  const [currentView, setCurrentView] = useState('home'); // 'home' | 'products' | 'cart' | 'checkout' | 'orderConfirmation'
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('');
   const [selectedSubFilter, setSelectedSubFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -135,76 +187,50 @@ export default function Home() {
 
   const [favorites, setFavorites] = useState([]);
   const [cartItems, setCartItems] = useState([]);
+  const [selectedPickup, setSelectedPickup] = useState(null);
 
-  // Väliaikainen testidata ilman tietokantaa (poista ja käytä getProducts() kun tietokanta on käytössä)
-  const fetchLiveProducts = async () => {
+  const [checkoutForm, setCheckoutForm] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    streetAddress: '',
+    postalCode: '',
+    city: '',
+    notes: '',
+  });
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [orderError, setOrderError] = useState('');
+  const [confirmedOrder, setConfirmedOrder] = useState(null);
+
+  const fetchLiveProducts = useCallback(async () => {
     setLoadingProducts(true);
     setProductsError('');
     try {
-      const mockProducts = [
-        {
-          id: 1,
-          name: '100% Creatine Monohydrate 500g',
-          description: 'Mikronisoitu kreatiinimonohydraatti voimaan ja tehoon.',
-          sku: 'AKT-CRE-500',
-          price: 19.9,
-          categoryName: 'Kreatiini',
-          brandName: 'Aktiivi',
-          isActive: true,
-        },
-        {
-          id: 2,
-          name: 'Whey Protein Isolate 900g',
-          description: 'Nopeasti imeytyvä heraproteiini-isolaatti palautumiseen.',
-          sku: 'AKT-WHEY-900',
-          price: 34.9,
-          categoryName: 'Heraproteiini (Whey)',
-          brandName: 'Aktiivi',
-          isActive: true,
-        },
-        {
-          id: 3,
-          name: 'Pre-Workout Surge 300g',
-          description: 'Energiaa ja keskittymistä ennen treeniä.',
-          sku: 'AKT-PWO-300',
-          price: 27.5,
-          categoryName: 'Pre-workout (PWO)',
-          brandName: 'Aktiivi',
-          isActive: true,
-        },
-        {
-          id: 4,
-          name: 'Aktiivi Pro Shaker 700ml',
-          description: 'Tiivis treenishakeri selkeällä mitta-asteikolla.',
-          sku: 'AKT-SHK-700',
-          price: 9.9,
-          categoryName: 'Shakerit & Varusteet',
-          brandName: 'Aktiivi',
-          isActive: true,
-        },
-      ];
-
-      const activeOnly = mockProducts
-          .map(normalizeProduct)
-          .filter((item) => item.isActive);
+      const data = await getProducts();
+      const list = Array.isArray(data) ? data : data?.products ?? [];
+      const activeOnly = list.map(normalizeProduct).filter((item) => item.isActive);
       setProducts(activeOnly);
     } catch (err) {
-      setProducts([]);
-      setProductsError(err?.message || 'Tuotteiden lataaminen epäonnistui');
+      const fallbackActive = FALLBACK_PRODUCTS.map(normalizeProduct).filter((item) => item.isActive);
+      setProducts(fallbackActive);
+      setProductsError(
+          `Back-endiin ei saatu yhteyttä (${err?.message || 'palvelin ei vastaa'}). Näytetään väliaikaiset testituotteet.`
+      );
     } finally {
       setLoadingProducts(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchLiveProducts();
-  }, []);
+  }, [fetchLiveProducts]);
 
   const openProductsView = (categoryLabel = '', subLabel = '') => {
     setSelectedCategoryFilter(categoryLabel);
     setSelectedSubFilter(subLabel);
     setCurrentView('products');
     setActiveCategory(null);
+    fetchLiveProducts();
   };
 
   const openHomeView = () => {
@@ -271,6 +297,69 @@ export default function Home() {
       () => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
       [cartItems]
   );
+
+  const handleCheckoutChange = (e) => {
+    const { name, value } = e.target;
+    setCheckoutForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handlePlaceOrder = async (e) => {
+    e.preventDefault();
+    setOrderError('');
+
+    if (cartItems.length === 0) {
+      setOrderError('Ostoskori on tyhjä.');
+      return;
+    }
+
+    const orderPayload = {
+      customer: {
+        fullName: checkoutForm.fullName.trim(),
+        email: checkoutForm.email.trim(),
+        phone: checkoutForm.phone.trim(),
+        streetAddress: checkoutForm.streetAddress.trim(),
+        postalCode: checkoutForm.postalCode.trim(),
+        city: checkoutForm.city.trim(),
+        notes: checkoutForm.notes.trim(),
+      },
+      warehouse: WAREHOUSE_INFO,
+      pickupPoint: selectedPickup,
+      items: cartItems.map((item) => ({
+        productId: item.id,
+        name: item.name,
+        sku: item.sku,
+        price: item.price,
+        quantity: item.quantity,
+      })),
+      totalPrice: Number(cartTotal.toFixed(2)),
+      status: 'pending',
+    };
+
+    setOrderSubmitting(true);
+    try {
+      const response = await createOrder(orderPayload);
+      setConfirmedOrder({
+        orderId: response?.id ?? response?.orderId ?? `AKT-${Date.now().toString().slice(-6)}`,
+        ...orderPayload,
+      });
+      setCartItems([]);
+      setSelectedPickup(null);
+      setCheckoutForm({
+        fullName: '',
+        email: '',
+        phone: '',
+        streetAddress: '',
+        postalCode: '',
+        city: '',
+        notes: '',
+      });
+      setCurrentView('orderConfirmation');
+    } catch (err) {
+      setOrderError(err?.message || 'Tilauksen lähettäminen epäonnistui.');
+    } finally {
+      setOrderSubmitting(false);
+    }
+  };
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -492,6 +581,20 @@ export default function Home() {
                 <span className="breadcrumb-sep">&rsaquo;</span>
                 {currentView === 'cart' ? (
                     <span className="breadcrumb-current">Ostoskori</span>
+                ) : currentView === 'checkout' ? (
+                    <>
+                      <button
+                          type="button"
+                          className="breadcrumb-link"
+                          onClick={() => setCurrentView('cart')}
+                      >
+                        Ostoskori
+                      </button>
+                      <span className="breadcrumb-sep">&rsaquo;</span>
+                      <span className="breadcrumb-current">Tilaus</span>
+                    </>
+                ) : currentView === 'orderConfirmation' ? (
+                    <span className="breadcrumb-current">Tilausvahvistus</span>
                 ) : (
                     <>
                       <button
@@ -624,18 +727,15 @@ export default function Home() {
                 </div>
 
                 {productsError && (
-                    <div className="status-box error-box">
-                      <p>{productsError}</p>
-                      <button type="button" className="secondary-btn" onClick={fetchLiveProducts}>
-                        Yritä uudelleen
-                      </button>
+                    <div className="warehouse-banner">
+                      <span>{productsError}</span>
                     </div>
                 )}
 
-                {!loadingProducts && !productsError && filteredProducts.length === 0 && (
+                {!loadingProducts && filteredProducts.length === 0 && (
                     <div className="status-box">
                       <p>
-                        Hakua tai suodatinta vastaavia tuotteita ei löytynyt.
+                        Hakua tai suodatinta vastaavia aktiivisia tuotteita ei löytynyt.
                       </p>
                       <button
                           type="button"
@@ -778,13 +878,207 @@ export default function Home() {
                         <button
                             type="button"
                             className="primary-btn full-width"
-                            onClick={() => openProductsView('Kaikki tuotteet')}
+                            onClick={() => {
+                              setOrderError('');
+                              setCurrentView('checkout');
+                            }}
                         >
                           Siirry kassalle
                         </button>
                       </aside>
                     </div>
                 )}
+              </section>
+          )}
+
+          {currentView === 'checkout' && (
+              <section className="checkout-view" aria-label="Tilaus">
+                <div className="section-heading">
+                  <h2>Tilauksen tiedot</h2>
+                  <button
+                      type="button"
+                      className="secondary-btn"
+                      onClick={() => setCurrentView('cart')}
+                  >
+                    Takaisin ostoskoriin
+                  </button>
+                </div>
+
+                <div className="warehouse-banner">
+                  <strong>Lähetyspiste:</strong> {WAREHOUSE_INFO.name} — {WAREHOUSE_INFO.address}
+                </div>
+
+                {orderError && (
+                    <div className="status-box error-box">
+                      <p>{orderError}</p>
+                    </div>
+                )}
+
+                <div className="cart-layout">
+                  <form className="checkout-form" onSubmit={handlePlaceOrder}>
+                    <h3>Yhteys- ja toimitusosoite</h3>
+
+                    <div className="form-grid">
+                      <label className="form-field full-span">
+                        <span>Koko nimi *</span>
+                        <input
+                            type="text"
+                            name="fullName"
+                            required
+                            value={checkoutForm.fullName}
+                            onChange={handleCheckoutChange}
+                            placeholder="Esim. Matti Meikäläinen"
+                        />
+                      </label>
+
+                      <label className="form-field">
+                        <span>Sähköposti *</span>
+                        <input
+                            type="email"
+                            name="email"
+                            required
+                            value={checkoutForm.email}
+                            onChange={handleCheckoutChange}
+                            placeholder="matti@esimerkki.fi"
+                        />
+                      </label>
+
+                      <label className="form-field">
+                        <span>Puhelinnumero *</span>
+                        <input
+                            type="tel"
+                            name="phone"
+                            required
+                            value={checkoutForm.phone}
+                            onChange={handleCheckoutChange}
+                            placeholder="040 123 4567"
+                        />
+                      </label>
+
+                      <label className="form-field full-span">
+                        <span>Katuosoite *</span>
+                        <input
+                            type="text"
+                            name="streetAddress"
+                            required
+                            value={checkoutForm.streetAddress}
+                            onChange={handleCheckoutChange}
+                            placeholder="Esim. Mannerheimintie 10"
+                        />
+                      </label>
+
+                      <label className="form-field">
+                        <span>Postinumero *</span>
+                        <input
+                            type="text"
+                            name="postalCode"
+                            required
+                            value={checkoutForm.postalCode}
+                            onChange={handleCheckoutChange}
+                            placeholder="00100"
+                        />
+                      </label>
+
+                      <label className="form-field">
+                        <span>Kaupunki *</span>
+                        <input
+                            type="text"
+                            name="city"
+                            required
+                            value={checkoutForm.city}
+                            onChange={handleCheckoutChange}
+                            placeholder="Helsinki"
+                        />
+                      </label>
+
+                      <label className="form-field full-span">
+                        <span>Lisätiedot toimitukseen (valinnainen)</span>
+                        <textarea
+                            name="notes"
+                            rows="3"
+                            value={checkoutForm.notes}
+                            onChange={handleCheckoutChange}
+                            placeholder="Esim. ovikoodi tai toimitustoive"
+                        />
+                      </label>
+                    </div>
+
+                    <PostiPickupMap
+                        streetAddress={checkoutForm.streetAddress}
+                        postalCode={checkoutForm.postalCode}
+                        city={checkoutForm.city}
+                        selectedPickup={selectedPickup}
+                        onSelectPickup={setSelectedPickup}
+                    />
+
+                    <button
+                        type="submit"
+                        className="primary-btn full-width"
+                        disabled={orderSubmitting}
+                    >
+                      {orderSubmitting ? 'Lähetetään tilausta...' : 'Vahvista tilaus'}
+                    </button>
+                  </form>
+
+                  <aside className="cart-summary">
+                    <h3>Tilauksen yhteenveto</h3>
+                    <div className="checkout-items-mini">
+                      {cartItems.map((item) => (
+                          <div key={item.id} className="summary-line">
+                      <span>
+                        {item.name} × {item.quantity}
+                      </span>
+                            <strong>{formatEur(item.price * item.quantity)}</strong>
+                          </div>
+                      ))}
+                    </div>
+                    {selectedPickup && (
+                        <div className="summary-line">
+                          <span>Noutopiste</span>
+                          <strong>{selectedPickup.name}</strong>
+                        </div>
+                    )}
+                    <div className="summary-line summary-total-row">
+                      <span>Maksettavaa yhteensä</span>
+                      <strong>{formatEur(cartTotal)}</strong>
+                    </div>
+                    <small className="muted-subtitle">
+                      Demotilaus — maksua ei veloiteta. Tilaus siirtyy admin-hallintaan käsiteltäväksi.
+                    </small>
+                  </aside>
+                </div>
+              </section>
+          )}
+
+          {currentView === 'orderConfirmation' && confirmedOrder && (
+              <section className="confirmation-view" aria-label="Tilausvahvistus">
+                <div className="status-box confirmation-box">
+                  <span className="tag-lime">TILAUS VASTAANOTETTU</span>
+                  <h2>Kiitos tilauksestasi, {confirmedOrder.customer.fullName}!</h2>
+                  <p>
+                    Tilausnumero: <strong>{confirmedOrder.orderId}</strong>
+                  </p>
+                  <p>
+                    Lähetämme tilauksesi keskusvarastoltamme ({confirmedOrder.warehouse.address}) osoitteeseen{' '}
+                    <strong>
+                      {confirmedOrder.customer.streetAddress}, {confirmedOrder.customer.postalCode}{' '}
+                      {confirmedOrder.customer.city}
+                    </strong>
+                    .
+                  </p>
+                  {confirmedOrder.pickupPoint && (
+                      <p>
+                        Valittu noutopiste: <strong>{confirmedOrder.pickupPoint.name}</strong> (
+                        {confirmedOrder.pickupPoint.address})
+                      </p>
+                  )}
+                  <p>
+                    Loppusumma: <strong>{formatEur(confirmedOrder.totalPrice)}</strong>
+                  </p>
+                  <button type="button" className="primary-btn" onClick={openHomeView}>
+                    Palaa etusivulle
+                  </button>
+                </div>
               </section>
           )}
         </main>
