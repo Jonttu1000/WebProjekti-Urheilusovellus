@@ -1181,3 +1181,55 @@ body {
   padding: 10px 12px;
   font-size: 0.88rem;
 }
+
+/* === Kirjautumis- ja rekisteröitymisnäkymä === */
+.auth-view {
+  padding-top: 8px;
+}
+
+.auth-card {
+  max-width: 480px;
+  margin: 16px auto 0;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.auth-tab-btn {
+  padding: 10px 12px;
+  border: none;
+  background-color: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-tab-btn.is-active {
+  background-color: var(--ink);
+  color: var(--surface);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-signed-in-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

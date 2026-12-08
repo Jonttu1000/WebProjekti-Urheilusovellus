@@ -4,15 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="59dac282-520b-4b7e-a566-fc1e2086abcd" name="Changes" comment="Untracked Files">
-      <change afterPath="$PROJECT_DIR$/client/src/components/PostiPickupMap.jsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/src/services/orderApi.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/client/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/client/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/client/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/client/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/client/src/styles/Home.css" beforeDir="false" afterPath="$PROJECT_DIR$/client/src/styles/Home.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/client/src/views/Home.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/client/src/views/Home.jsx" afterDir="false" />
-    </list>
+    <list default="true" id="59dac282-520b-4b7e-a566-fc1e2086abcd" name="Changes" comment="Untracked Files" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -91,7 +83,7 @@
       <workItem from="1795520226161" duration="3009000" />
       <workItem from="1795625360291" duration="7000" />
       <workItem from="1796581853363" duration="653000" />
-      <workItem from="1796732065697" duration="3970000" />
+      <workItem from="1796732065697" duration="5142000" />
     </task>
     <task id="LOCAL-00001" summary="Aktiivi-etusivu">
       <option name="closed" value="true" />

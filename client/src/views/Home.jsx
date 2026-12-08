@@ -2,6 +2,7 @@ import PostiPickupMap from '../components/PostiPickupMap.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getProducts } from '../services/productApi.js';
 import { createOrder } from '../services/orderApi.js';
+import { getSavedUser, loginUser, logoutUser, registerUser } from '../services/authApi.js';
 import '../styles/Home.css';
 
 const WAREHOUSE_INFO = {
@@ -9,7 +10,6 @@ const WAREHOUSE_INFO = {
   address: 'Postimiehenkuja 1, 01530 Vantaa, Finland',
 };
 
-// Väliaikaiset tuotteet siltä varalta, että back-end ei ole käynnissä
 const FALLBACK_PRODUCTS = [
   {
     id: 1,
@@ -175,7 +175,7 @@ const normalizeProduct = (raw, index) => {
 const formatEur = (value) => `${Number(value || 0).toFixed(2).replace('.', ',')} €`;
 
 export default function Home() {
-  const [currentView, setCurrentView] = useState('home'); // 'home' | 'products' | 'cart' | 'checkout' | 'orderConfirmation'
+  const [currentView, setCurrentView] = useState('home'); // 'home' | 'products' | 'cart' | 'checkout' | 'orderConfirmation' | 'auth'
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('');
   const [selectedSubFilter, setSelectedSubFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -189,15 +189,22 @@ export default function Home() {
   const [cartItems, setCartItems] = useState([]);
   const [selectedPickup, setSelectedPickup] = useState(null);
 
-  const [checkoutForm, setCheckoutForm] = useState({
-    fullName: '',
-    email: '',
+  const [currentUser, setCurrentUser] = useState(() => getSavedUser());
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+  const [authForm, setAuthForm] = useState({ fullName: '', email: '', password: '' });
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+
+  const [checkoutForm, setCheckoutForm] = useState(() => ({
+    fullName: getSavedUser()?.fullName || '',
+    email: getSavedUser()?.email || '',
     phone: '',
     streetAddress: '',
     postalCode: '',
     city: '',
     notes: '',
-  });
+  }));
   const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [orderError, setOrderError] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState(null);
@@ -239,6 +246,57 @@ export default function Home() {
     setSearchQuery('');
     setCurrentView('home');
     setActiveCategory(null);
+  };
+
+  const openAuthView = (mode = 'login') => {
+    setAuthMode(mode);
+    setAuthError('');
+    setAuthNotice('');
+    setCurrentView('auth');
+    setActiveCategory(null);
+  };
+
+  const handleAuthChange = (e) => {
+    const { name, value } = e.target;
+    setAuthForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthNotice('');
+    setAuthLoading(true);
+
+    try {
+      const result =
+          authMode === 'register'
+              ? await registerUser(authForm)
+              : await loginUser(authForm);
+
+      setCurrentUser(result.user);
+      setCheckoutForm((prev) => ({
+        ...prev,
+        fullName: prev.fullName || result.user.fullName || '',
+        email: prev.email || result.user.email || '',
+      }));
+      setAuthForm({ fullName: '', email: '', password: '' });
+      setAuthNotice(
+          result.demo
+              ? `Kirjauduttu demotilillä (${result.user.email}).`
+              : `Kirjauduttu sisään käyttäjänä ${result.user.email}.`
+      );
+    } catch (err) {
+      setAuthError(err?.message || 'Kirjautuminen epäonnistui.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    logoutUser();
+    setCurrentUser(null);
+    setAuthNotice('Olet kirjautunut ulos.');
+    setAuthError('');
   };
 
   const handleSearch = (e) => {
@@ -313,6 +371,7 @@ export default function Home() {
     }
 
     const orderPayload = {
+      userId: currentUser?.id ?? null,
       customer: {
         fullName: checkoutForm.fullName.trim(),
         email: checkoutForm.email.trim(),
@@ -345,8 +404,8 @@ export default function Home() {
       setCartItems([]);
       setSelectedPickup(null);
       setCheckoutForm({
-        fullName: '',
-        email: '',
+        fullName: currentUser?.fullName || '',
+        email: currentUser?.email || '',
         phone: '',
         streetAddress: '',
         postalCode: '',
@@ -456,9 +515,13 @@ export default function Home() {
             </form>
 
             <div className="header-tools">
-              <button type="button" className="tool-btn">
+              <button
+                  type="button"
+                  className="tool-btn"
+                  onClick={() => openAuthView('login')}
+              >
                 <span aria-hidden="true">👤</span>
-                <span>Kirjaudu</span>
+                <span>{currentUser ? currentUser.fullName : 'Kirjaudu'}</span>
               </button>
 
               <button
@@ -571,7 +634,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Yläreunan klikattava seurantapolku */}
         {currentView !== 'home' && (
             <div className="breadcrumb-bar">
               <div className="container breadcrumb-inner">
@@ -595,6 +657,8 @@ export default function Home() {
                     </>
                 ) : currentView === 'orderConfirmation' ? (
                     <span className="breadcrumb-current">Tilausvahvistus</span>
+                ) : currentView === 'auth' ? (
+                    <span className="breadcrumb-current">Kirjautuminen</span>
                 ) : (
                     <>
                       <button
@@ -693,6 +757,140 @@ export default function Home() {
                   </div>
                 </section>
               </>
+          )}
+
+          {currentView === 'auth' && (
+              <section className="auth-view" aria-label="Kirjautuminen ja rekisteröityminen">
+                <div className="section-heading">
+                  <h2>Asiakastili</h2>
+                  <button type="button" className="secondary-btn" onClick={openHomeView}>
+                    Takaisin etusivulle
+                  </button>
+                </div>
+
+                <div className="auth-card">
+                  {currentUser ? (
+                      <div className="auth-signed-in-box">
+                        <span className="tag-lime">KIRJAUTUNEENA</span>
+                        <h3>Hei, {currentUser.fullName}!</h3>
+                        <p className="muted-subtitle">Sähköposti: {currentUser.email}</p>
+                        {authNotice && <p>{authNotice}</p>}
+                        <div className="products-actions">
+                          <button
+                              type="button"
+                              className="primary-btn"
+                              onClick={() => openProductsView('Kaikki tuotteet')}
+                          >
+                            Siirry tuotteisiin
+                          </button>
+                          <button
+                              type="button"
+                              className="secondary-btn"
+                              onClick={handleLogout}
+                          >
+                            Kirjaudu ulos
+                          </button>
+                        </div>
+                      </div>
+                  ) : (
+                      <>
+                        <div className="auth-tabs" role="tablist">
+                          <button
+                              type="button"
+                              role="tab"
+                              aria-selected={authMode === 'login'}
+                              className={`auth-tab-btn ${authMode === 'login' ? 'is-active' : ''}`}
+                              onClick={() => {
+                                setAuthMode('login');
+                                setAuthError('');
+                                setAuthNotice('');
+                              }}
+                          >
+                            Kirjaudu sisään
+                          </button>
+                          <button
+                              type="button"
+                              role="tab"
+                              aria-selected={authMode === 'register'}
+                              className={`auth-tab-btn ${authMode === 'register' ? 'is-active' : ''}`}
+                              onClick={() => {
+                                setAuthMode('register');
+                                setAuthError('');
+                                setAuthNotice('');
+                              }}
+                          >
+                            Luo tili
+                          </button>
+                        </div>
+
+                        {authError && (
+                            <div className="status-box error-box">
+                              <p>{authError}</p>
+                            </div>
+                        )}
+
+                        {authNotice && (
+                            <div className="warehouse-banner">
+                              <span>{authNotice}</span>
+                            </div>
+                        )}
+
+                        <form className="auth-form" onSubmit={handleAuthSubmit}>
+                          {authMode === 'register' && (
+                              <label className="form-field">
+                                <span>Koko nimi *</span>
+                                <input
+                                    type="text"
+                                    name="fullName"
+                                    required
+                                    value={authForm.fullName}
+                                    onChange={handleAuthChange}
+                                    placeholder="Esim. Matti Meikäläinen"
+                                />
+                              </label>
+                          )}
+
+                          <label className="form-field">
+                            <span>Sähköposti *</span>
+                            <input
+                                type="email"
+                                name="email"
+                                required
+                                value={authForm.email}
+                                onChange={handleAuthChange}
+                                placeholder="matti@esimerkki.fi"
+                            />
+                          </label>
+
+                          <label className="form-field">
+                            <span>Salasana *</span>
+                            <input
+                                type="password"
+                                name="password"
+                                required
+                                minLength={4}
+                                value={authForm.password}
+                                onChange={handleAuthChange}
+                                placeholder="••••••••"
+                            />
+                          </label>
+
+                          <button
+                              type="submit"
+                              className="primary-btn full-width"
+                              disabled={authLoading}
+                          >
+                            {authLoading
+                                ? 'Käsitellään...'
+                                : authMode === 'register'
+                                    ? 'Rekisteröidy'
+                                    : 'Kirjaudu sisään'}
+                          </button>
+                        </form>
+                      </>
+                  )}
+                </div>
+              </section>
           )}
 
           {currentView === 'products' && (
