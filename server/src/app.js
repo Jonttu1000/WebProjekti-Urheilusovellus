@@ -7,6 +7,7 @@ import productRoutes from "./routes/productRoutes.js";
 import { uploadDir } from "./utils/imageStorage.js";
 import authRoutes from "./routes/authRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
+import adminOrderRoutes from "./routes/adminOrderRoutes.js";
 
 const app = express();
 
@@ -23,6 +24,8 @@ app.use("/uploads", express.static(uploadDir));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
+
+app.use("/api/admin/orders", adminOrderRoutes);
 
 // Palvelimen terveystarkistus
 app.get("/api/health", (req, res) => {

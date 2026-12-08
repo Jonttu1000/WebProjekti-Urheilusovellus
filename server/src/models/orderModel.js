@@ -159,3 +159,32 @@ export const createOrder = async (orderData) => {
     connection.release();
   }
 };
+
+export const getAllOrders = async () => {
+    const [rows] = await pool.execute(`
+        SELECT
+            id,
+            first_name AS firstName,
+            last_name AS lastName,
+            email,
+            pickup_osm_id AS pickupOsmId,
+            total_cents AS totalCents,
+            status,
+            created_at AS createdAt
+        FROM orders
+        ORDER BY id DESC
+    `);
+
+    return rows;
+};
+
+export const shipOrder = async (id) => {
+    const [result] = await pool.execute(`
+        UPDATE orders
+        SET status = 'IN_TRANSIT'
+        WHERE id = ?
+        AND status = 'CONFIRMED'
+    `, [id]);
+
+    return result.affectedRows > 0;
+};

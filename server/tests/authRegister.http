@@ -3,10 +3,10 @@ POST http://localhost:3000/api/auth/register
 Content-Type: application/json
 
 {
-  "firstName": "Testi",
-  "lastName": "Kayttaja",
-  "email": "test@example.com",
-  "password": "TestSalasana123!",
+  "firstName": "Admin",
+  "lastName": "Admin",
+  "email": "test1@example.com",
+  "password": "12345",
   "phone": "0401234567"
 }
 
@@ -16,8 +16,8 @@ POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "test@example.com",
-  "password": "TestSalasana123!"
+  "email": "test1@example.com",
+  "password": "12345"
 }
 
 ### Tarkista JWT
