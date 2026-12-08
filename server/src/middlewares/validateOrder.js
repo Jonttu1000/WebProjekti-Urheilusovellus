@@ -27,6 +27,7 @@ export const validateOrder = [
     .bail()
     .trim()
     .isEmail()
+    .isLength({ max: 255 })
     .withMessage("Valid email is required"),
 
   body("customer.phone")
@@ -60,10 +61,16 @@ export const validateOrder = [
     .withMessage("Only Finland is supported"),
 
   // Noutopiste
-  body("pickupLocationId")
-    .isInt({ min: 1 })
-    .withMessage("Valid pickup location ID is required")
-    .toInt(),
+  body("pickupPoint")
+    .isObject({ strict: true })
+    .withMessage("Pickup point is required"),
+
+  body("pickupPoint.id")
+    .isString()
+    .bail()
+    .matches(/^(node|way)-[0-9]+$/)
+    .isLength({ max: 40 })
+    .withMessage("Valid pickup point ID is required"),
 
   // Tilausrivit
   body("items")
@@ -79,6 +86,17 @@ export const validateOrder = [
     .isInt({ min: 1 })
     .withMessage("Quantity must be a positive integer")
     .toInt(),
+
+  body("items")
+    .custom((items) => {
+      if (!Array.isArray(items)) {
+        return true;
+      }
+
+      const variantIds = items.map((item) => item?.variantId);
+      return new Set(variantIds).size === variantIds.length;
+    })
+    .withMessage("Duplicate product variants are not allowed"),
 
   validateRequest,
 ];

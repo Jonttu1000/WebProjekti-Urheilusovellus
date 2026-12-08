@@ -9,7 +9,9 @@ const orderRequestExample = {
     "postalCode": "02700",
     "city": "Kauniainen"
   },
-  "pickupLocationId": 3,
+  "pickupPoint": {
+    "id": "node-123456789"
+  },
   "items": [
     {
       "variantId": 18,

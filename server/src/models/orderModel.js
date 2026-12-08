@@ -1,14 +1,14 @@
 import pool from "../config/database.js";
 
-const getOrderPricing = async (items) => {
-  const connection = await pool.getConnection();
-
+const getOrderPricing = async (connection, items) => {
   const variantIds = items.map((item) => item.variantId);
+
+  if (new Set(variantIds).size !== variantIds.length) {
+    throw new Error("Duplicate product variants are not allowed.");
+  }
 
   const placeholders = variantIds.map(() => "?").join(",");
 
-  //haetaan kentät product_variants, products ja variant_prices tauluista
-  //Tarkistetaan samalla, että on oikeasti is_active = 1
   const [rows] = await connection.execute(
     `SELECT
       product_variants.id AS variantId,
@@ -34,7 +34,15 @@ const getOrderPricing = async (items) => {
 
   const orderItems = items.map((item) => {
     const variant = variants.get(item.variantId);
-    const unitPriceCents = variant.priceCents;
+    const unitPriceCents = Number(variant.priceCents);
+    const productTotalCents = unitPriceCents * item.quantity;
+
+    if (
+      !Number.isSafeInteger(unitPriceCents) ||
+      !Number.isSafeInteger(productTotalCents)
+    ) {
+      throw new Error("Order price exceeds the supported range.");
+    }
 
     return {
       variantId: item.variantId,
@@ -42,7 +50,7 @@ const getOrderPricing = async (items) => {
       sku: variant.sku,
       quantity: item.quantity,
       unitPriceCents,
-      productTotalCents: unitPriceCents * item.quantity,
+      productTotalCents,
     };
   });
 
@@ -51,40 +59,35 @@ const getOrderPricing = async (items) => {
     0,
   );
 
+  if (!Number.isSafeInteger(subTotalCents)) {
+    throw new Error("Order total exceeds the supported range.");
+  }
+
   return {
     items: orderItems,
     subTotalCents,
-    totalCents: subTotalCents, // Additional taxes, fees or discounts can be added here.
+    totalCents: subTotalCents,
   };
 };
 
 // Luodaan uusi tilaus tietokantaan
 export const createOrder = async (orderData) => {
   const connection = await pool.getConnection();
-
-  const { customer, pickupLocationId, items, userId = null } = orderData;
+  let transactionStarted = false;
 
   try {
-    connection.beginTransaction();
+    await connection.beginTransaction();
+    transactionStarted = true;
 
-    // Tarkistetaan, että noutopaikka on olemassa ja aktiivinen
-    const [locations] = await connection.execute(
-      `SELECT id FROM pickup_locations WHERE id = ?
-      AND is_active = 1`,
-      [pickupLocationId],
-    );
-
-    if (locations.length === 0) {
-      throw new Error("Pickup location not found or inactive.");
-    }
-
-    const pricing = await getOrderPricing(items);
+    const { customer, pickupPoint, items, userId = null } = orderData;
+    const pricing = await getOrderPricing(connection, items);
 
     // Tallennetaan tilauksen tiedot orders-tauluun
     const [orderResult] = await connection.execute(
       `INSERT INTO orders (
         user_id,
         pickup_location_id,
+        pickup_osm_id,
         first_name,
         last_name,
         email,
@@ -96,10 +99,10 @@ export const createOrder = async (orderData) => {
         subtotal_cents,
         total_cents,
         status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_PAYMENT')`,
+      ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMED')`,
       [
         userId,
-        pickupLocationId,
+        pickupPoint.id,
         customer.firstName,
         customer.lastName,
         customer.email,
@@ -115,7 +118,6 @@ export const createOrder = async (orderData) => {
 
     const orderId = orderResult.insertId;
 
-    // Tallennetaan tilauksen tuotteet
     for (const item of pricing.items) {
       await connection.execute(
         `INSERT INTO order_items (
@@ -139,30 +141,19 @@ export const createOrder = async (orderData) => {
       );
     }
 
-
-    // Tallennetaan tilauksen ensimmäinen status
-    await connection.execute(
-      `INSERT INTO order_status_history (
-        order_id,
-        changed_by_user_id,
-        old_status,
-        new_status
-      ) VALUES (?, ?, NULL, 'PENDING_PAYMENT')`,
-      [orderId, userId]
-    );
-
     await connection.commit();
+    transactionStarted = false;
 
     return {
-        id: orderId,
-        userId,
-        pickupLocationId,
-        status: 'PENDING_PAYMENT',
-        ...pricing,
-    }
-    
+      id: orderId,
+      status: "CONFIRMED",
+      pickupOsmId: pickupPoint.id,
+      ...pricing,
+    };
   } catch (error) {
-    await connection.rollback();
+    if (transactionStarted) {
+      await connection.rollback();
+    }
     throw error;
   } finally {
     connection.release();

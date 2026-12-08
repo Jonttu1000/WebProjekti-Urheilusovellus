@@ -19,3 +19,23 @@ export const authenticateToken = (req, res, next) => {
         return res.status(403).json({ error: "Invalid token" });
     }
 };
+
+export const optionalAuthenticateToken = (req, res, next) => {
+    const authHeader = req.headers["authorization"];
+
+    if (!authHeader) {
+        return next();
+    }
+
+    const match = authHeader.match(/^Bearer\s+(\S+)$/i);
+    if (!match) {
+        return res.status(401).json({ error: "Invalid authorization header" });
+    }
+
+    try {
+        res.locals.user = jwt.verify(match[1], process.env.JWT_SECRET);
+        next();
+    } catch (error) {
+        return res.status(403).json({ error: "Invalid token" });
+    }
+};
