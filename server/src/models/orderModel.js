@@ -3,10 +3,6 @@ import pool from "../config/database.js";
 const getOrderPricing = async (connection, items) => {
   const variantIds = items.map((item) => item.variantId);
 
-  if (new Set(variantIds).size !== variantIds.length) {
-    throw new Error("Duplicate product variants are not allowed.");
-  }
-
   const placeholders = variantIds.map(() => "?").join(",");
 
   const [rows] = await connection.execute(
@@ -27,7 +23,7 @@ const getOrderPricing = async (connection, items) => {
   );
 
   if (rows.length !== variantIds.length) {
-    throw new Error("One or more product variants not found or inactive.");
+    throw createOrderError("One or more product variants not found or inactive.");
   }
 
   const variants = new Map(rows.map((row) => [row.variantId, row]));
@@ -41,7 +37,7 @@ const getOrderPricing = async (connection, items) => {
       !Number.isSafeInteger(unitPriceCents) ||
       !Number.isSafeInteger(productTotalCents)
     ) {
-      throw new Error("Order price exceeds the supported range.");
+      throw createOrderError("Order price exceeds the supported range.");
     }
 
     return {
@@ -60,7 +56,7 @@ const getOrderPricing = async (connection, items) => {
   );
 
   if (!Number.isSafeInteger(subTotalCents)) {
-    throw new Error("Order total exceeds the supported range.");
+    throw createOrderError("Order total exceeds the supported range.");
   }
 
   return {

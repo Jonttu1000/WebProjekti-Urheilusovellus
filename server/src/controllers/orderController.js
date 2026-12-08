@@ -12,6 +12,10 @@ export const postOrder = async (req, res, next) => {
 
     res.status(201).json(createdOrder);
   } catch (error) {
+    if (error.status === 400) {
+      return res.status(400).json({ error: error.message });
+    }
+
     next(error);
   }
 };

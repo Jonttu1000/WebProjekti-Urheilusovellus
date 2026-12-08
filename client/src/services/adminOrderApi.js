@@ -16,10 +16,20 @@ const request = async (url, options = {}) => {
 
   const response = await fetch(url, { ...options, headers });
 
-  const data = await response.json();
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    if (response.ok) {
+      throw error;
+    }
+  }
 
   if (!response.ok) {
-    throw new Error(data.error || "An error occurred while processing the request.");
+    const status = `${response.status}${response.statusText ? ` ${response.statusText}` : ""}`;
+    throw new Error(
+      data?.error || `An error occurred while processing the request (${status}).`,
+    );
   }
 
   return data;

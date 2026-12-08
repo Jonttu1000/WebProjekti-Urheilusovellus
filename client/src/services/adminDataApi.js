@@ -1,9 +1,25 @@
 
 const BASE_URL = "/api/admin/data";
 
+const getAdminAuthHeaders = () => {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    throw new Error(
+      'No authentication token found. Store the login token in localStorage as "token".',
+    );
+  }
+
+  return { Authorization: `Bearer ${token}` };
+};
+
 const request = async (url, options = {}) => {
   const headers = { ...options.headers };
   
+  if (options.method !== "GET") {
+    Object.assign(headers, getAdminAuthHeaders());
+  }
+
   if (options.body && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
   }
@@ -13,10 +29,18 @@ const request = async (url, options = {}) => {
     headers,
   });
 
-  const data = await response.json();
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    if (response.ok) {
+      throw error;
+    }
+  }
 
   if (!response.ok) {
-    throw new Error(data.error || "Request failed");
+    const status = `${response.status}${response.statusText ? ` ${response.statusText}` : ""}`;
+    throw new Error(data?.error || `Request failed (${status})`);
   }
 
   return data;
