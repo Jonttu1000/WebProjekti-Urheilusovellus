@@ -38,6 +38,12 @@ Projektin tekninen suunnittelu, tietokantakuvaus ja rajapintaesimerkit löytyvä
    cd client && npm install
    cd ../server && npm install
    ```
+
+## Testitunnukset (Admin)
+
+* **Sähköposti:** `admin@example.com`
+* **Salasana:** `12345`
+  
 ## Tekijät
 * **`Ivari Hakkarainen (ivarih)`** — Front-end
 * **`Jonatan Gomes Martins (Jonttu1000)`** — Back-end ja tietokanta
