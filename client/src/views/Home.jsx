@@ -240,7 +240,8 @@ export default function Home() {
   const [currentUser, setCurrentUser] = useState(() => getSavedUser());
   const [authMode, setAuthMode] = useState("login"); // 'login' | 'register'
   const [authForm, setAuthForm] = useState({
-    fullName: "",
+    firstName: "",
+    lastName: "",
     email: "",
     password: "",
   });
@@ -335,12 +336,8 @@ export default function Home() {
         fullName: prev.fullName || result.user.fullName || "",
         email: prev.email || result.user.email || "",
       }));
-      setAuthForm({ fullName: "", email: "", password: "" });
-      setAuthNotice(
-        result.demo
-          ? `Kirjauduttu demotilillä (${result.user.email}).`
-          : `Kirjauduttu sisään käyttäjänä ${result.user.email}.`,
-      );
+      setAuthForm({ firstName: "", lastName: "", email: "", password: "" });
+      setAuthNotice(`Kirjauduttu sisään käyttäjänä ${result.user.email}.`);
     } catch (err) {
       setAuthError(err?.message || "Kirjautuminen epäonnistui.");
     } finally {
@@ -951,17 +948,29 @@ export default function Home() {
 
                   <form className="auth-form" onSubmit={handleAuthSubmit}>
                     {authMode === "register" && (
-                      <label className="form-field">
-                        <span>Koko nimi *</span>
-                        <input
-                          type="text"
-                          name="fullName"
-                          required
-                          value={authForm.fullName}
-                          onChange={handleAuthChange}
-                          placeholder="Esim. Matti Meikäläinen"
-                        />
-                      </label>
+                      <>
+                        <label className="form-field">
+                          <span>Etunimi *</span>
+                          <input
+                            type="text"
+                            name="firstName"
+                            required
+                            value={authForm.firstName}
+                            onChange={handleAuthChange}
+                          />
+                        </label>
+
+                        <label className="form-field">
+                          <span>Sukunimi *</span>
+                          <input
+                            type="text"
+                            name="lastName"
+                            required
+                            value={authForm.lastName}
+                            onChange={handleAuthChange}
+                          />
+                        </label>
+                      </>
                     )}
 
                     <label className="form-field">
@@ -982,7 +991,8 @@ export default function Home() {
                         type="password"
                         name="password"
                         required
-                        minLength={4}
+                        minLength={5}
+                        maxLength={72}
                         value={authForm.password}
                         onChange={handleAuthChange}
                         placeholder="••••••••"
