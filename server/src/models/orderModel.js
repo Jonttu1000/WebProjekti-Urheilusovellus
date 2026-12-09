@@ -59,10 +59,13 @@ const getOrderPricing = async (connection, items) => {
     throw createOrderError("Order total exceeds the supported range.");
   }
 
+  const shippingCents = subTotalCents >= 7500 ? 0 : 590;
+
   return {
     items: orderItems,
     subTotalCents,
-    totalCents: subTotalCents,
+    shippingCents,
+    totalCents: subTotalCents + shippingCents,
   };
 };
 
@@ -97,7 +100,7 @@ export const createOrder = async (orderData) => {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMED')`,
       [
         userId,
-        pickupPoint.id,
+        pickupPoint?.id ?? null,
         customer.firstName,
         customer.lastName,
         customer.email,
@@ -142,7 +145,7 @@ export const createOrder = async (orderData) => {
     return {
       id: orderId,
       status: "CONFIRMED",
-      pickupOsmId: pickupPoint.id,
+      pickupOsmId: pickupPoint?.id ?? null,
       ...pricing,
     };
   } catch (error) {

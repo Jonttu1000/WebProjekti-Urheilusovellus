@@ -153,7 +153,7 @@ CREATE TABLE `orders` (
   KEY `idx_orders_status` (`status`),
   CONSTRAINT `fk_orders_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `chk_orders_status` CHECK (`status` in ('CONFIRMED','IN_TRANSIT')),
-  CONSTRAINT `chk_orders_total` CHECK (`total_cents` = `subtotal_cents`)
+  CONSTRAINT `chk_orders_total` CHECK (`total_cents` >= `subtotal_cents`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `order_items` (

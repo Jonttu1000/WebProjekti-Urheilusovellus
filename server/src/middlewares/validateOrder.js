@@ -62,10 +62,12 @@ export const validateOrder = [
 
   // Noutopiste
   body("pickupPoint")
+    .optional({ values: "null" })
     .isObject({ strict: true })
-    .withMessage("Pickup point is required"),
+    .withMessage("Invalid pickup point"),
 
   body("pickupPoint.id")
+    .if((value, { req }) => req.body.pickupPoint != null)
     .isString()
     .bail()
     .matches(/^(node|way)-[0-9]+$/)

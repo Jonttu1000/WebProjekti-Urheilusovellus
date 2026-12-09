@@ -468,6 +468,9 @@ export default function Home() {
       [cartItems],
   );
 
+  const shippingPrice = Math.round(cartTotal * 100) >= 7500 ? 0 : 5.90;
+  const orderTotal = cartTotal + shippingPrice;
+
   const handleCheckoutChange = (e) => {
     const { name, value } = e.target;
     setCheckoutForm((prev) => ({ ...prev, [name]: value }));
@@ -482,9 +485,14 @@ export default function Home() {
       return;
     }
 
+    const [firstName, ...lastNameParts] = checkoutForm.fullName.trim().split(/\s+/);
+    const lastName = lastNameParts.join(" ");
+
     const orderPayload = {
       userId: currentUser?.id ?? null,
       customer: {
+        firstName,
+        lastName,
         fullName: checkoutForm.fullName.trim(),
         email: checkoutForm.email.trim(),
         phone: checkoutForm.phone.trim(),
@@ -496,13 +504,13 @@ export default function Home() {
       warehouse: WAREHOUSE_INFO,
       pickupPoint: selectedPickup,
       items: cartItems.map((item) => ({
-        productId: item.id,
+        variantId: item.id,
         name: item.name,
         sku: item.sku,
         price: item.price,
         quantity: item.quantity,
       })),
-      totalPrice: Number(cartTotal.toFixed(2)),
+      totalPrice: orderTotal,
       status: "pending",
     };
 
@@ -515,6 +523,9 @@ export default function Home() {
             response?.orderId ??
             `AKT-${Date.now().toString().slice(-6)}`,
         ...orderPayload,
+        totalPrice: response?.savedLocally
+            ? orderTotal
+            : response.totalCents / 100,
       });
       setCartItems([]);
       setSelectedPickup(null);
@@ -1281,8 +1292,16 @@ export default function Home() {
                           <strong>{cartCount} kpl</strong>
                         </div>
                         <div className="summary-line">
-                          <span>Loppusumma</span>
+                          <span>Tuotteet yhteensä</span>
                           <strong>{formatEur(cartTotal)}</strong>
+                        </div>
+                        <div className="summary-line">
+                          <span>Toimituskulut</span>
+                          <strong>{formatEur(shippingPrice)}</strong>
+                        </div>
+                        <div className="summary-line summary-total-row">
+                          <span>Loppusumma</span>
+                          <strong>{formatEur(orderTotal)}</strong>
                         </div>
                         <button
                             type="button"
@@ -1450,9 +1469,17 @@ export default function Home() {
                           <strong>{selectedPickup.name}</strong>
                         </div>
                     )}
+                    <div className="summary-line">
+                      <span>Tuotteet yhteensä</span>
+                      <strong>{formatEur(cartTotal)}</strong>
+                    </div>
+                    <div className="summary-line">
+                      <span>Toimituskulut</span>
+                      <strong>{formatEur(shippingPrice)}</strong>
+                    </div>
                     <div className="summary-line summary-total-row">
                       <span>Maksettavaa yhteensä</span>
-                      <strong>{formatEur(cartTotal)}</strong>
+                      <strong>{formatEur(orderTotal)}</strong>
                     </div>
                     <small className="muted-subtitle">
                       Demotilaus — maksua ei veloiteta. Tilaus siirtyy
