@@ -1,7 +1,7 @@
 
 const BASE_URL = "/api/admin/data";
 
-const getAdminAuthHeaders = () => {
+const getAuthHeaders = () => {
   const token = localStorage.getItem("token");
 
   if (!token) {
@@ -17,7 +17,7 @@ const request = async (url, options = {}) => {
   const headers = { ...options.headers };
   
   if (options.method !== "GET") {
-    Object.assign(headers, getAdminAuthHeaders());
+    Object.assign(headers, getAuthHeaders());
   }
 
   if (options.body && !headers["Content-Type"]) {

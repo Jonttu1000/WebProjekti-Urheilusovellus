@@ -1,227 +1,283 @@
-import PostiPickupMap from '../components/PostiPickupMap.jsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getProducts } from '../services/productApi.js';
-import { createOrder } from '../services/orderApi.js';
-import { getSavedUser, loginUser, logoutUser, registerUser } from '../services/authApi.js';
-import '../styles/Home.css';
+import PostiPickupMap from "../components/PostiPickupMap.jsx";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getProducts } from "../services/productApi.js";
+import { createOrder } from "../services/orderApi.js";
+import {
+  getSavedUser,
+  loginUser,
+  logoutUser,
+  registerUser,
+} from "../services/authApi.js";
+import "../styles/Home.css";
 
 const WAREHOUSE_INFO = {
-  name: 'Aktiivi Keskusvarasto',
-  address: 'Postimiehenkuja 1, 01530 Vantaa, Finland',
+  name: "Aktiivi Keskusvarasto",
+  address: "Postimiehenkuja 1, 01530 Vantaa, Finland",
 };
 
 const FALLBACK_PRODUCTS = [
   {
     id: 1,
-    name: '100% Creatine Monohydrate 500g',
-    description: 'Mikronisoitu kreatiinimonohydraatti voimaan ja tehoon.',
-    sku: 'AKT-CRE-500',
+    name: "100% Creatine Monohydrate 500g",
+    description: "Mikronisoitu kreatiinimonohydraatti voimaan ja tehoon.",
+    sku: "AKT-CRE-500",
     price: 19.9,
-    categoryName: 'Kreatiini',
-    brandName: 'Aktiivi',
+    categoryName: "Kreatiini",
+    brandName: "Aktiivi",
     isActive: true,
   },
   {
     id: 2,
-    name: 'Whey Protein Isolate 900g',
-    description: 'Nopeasti imeytyvä heraproteiini-isolaatti palautumiseen.',
-    sku: 'AKT-WHEY-900',
+    name: "Whey Protein Isolate 900g",
+    description: "Nopeasti imeytyvä heraproteiini-isolaatti palautumiseen.",
+    sku: "AKT-WHEY-900",
     price: 34.9,
-    categoryName: 'Heraproteiini (Whey)',
-    brandName: 'Aktiivi',
+    categoryName: "Heraproteiini (Whey)",
+    brandName: "Aktiivi",
     isActive: true,
   },
   {
     id: 3,
-    name: 'Pre-Workout Surge 300g',
-    description: 'Energiaa ja keskittymistä ennen treeniä.',
-    sku: 'AKT-PWO-300',
+    name: "Pre-Workout Surge 300g",
+    description: "Energiaa ja keskittymistä ennen treeniä.",
+    sku: "AKT-PWO-300",
     price: 27.5,
-    categoryName: 'Pre-workout (PWO)',
-    brandName: 'Aktiivi',
+    categoryName: "Pre-workout (PWO)",
+    brandName: "Aktiivi",
     isActive: true,
   },
   {
     id: 4,
-    name: 'Aktiivi Pro Shaker 700ml',
-    description: 'Tiivis treenishakeri selkeällä mitta-asteikolla.',
-    sku: 'AKT-SHK-700',
+    name: "Aktiivi Pro Shaker 700ml",
+    description: "Tiivis treenishakeri selkeällä mitta-asteikolla.",
+    sku: "AKT-SHK-700",
     price: 9.9,
-    categoryName: 'Shakerit & Varusteet',
-    brandName: 'Aktiivi',
+    categoryName: "Shakerit & Varusteet",
+    brandName: "Aktiivi",
     isActive: true,
   },
 ];
 
 const NAV_CATEGORIES = [
   {
-    id: 'kampanjat',
-    name: 'KAMPANJAT',
+    id: "kampanjat",
+    name: "KAMPANJAT",
     highlight: true,
     columns: [
       {
-        title: 'Ajankohtaiset diilit',
-        viewAll: 'Katso kaikki kampanjat',
+        title: "Ajankohtaiset diilit",
+        viewAll: "Katso kaikki kampanjat",
         items: [
-          'Viikon tarjoukset',
-          'Jäsentarjoukset (-20 €)',
-          'Kreatiini + PWO -paketit',
-          'Poistotuotteet',
+          "Viikon tarjoukset",
+          "Jäsentarjoukset (-20 €)",
+          "Kreatiini + PWO -paketit",
+          "Poistotuotteet",
         ],
       },
     ],
     visualCards: [
-      { title: 'WHEY & KREATIINI', badge: '-25%', tone: 'lime' },
-      { title: 'PRE-WORKOUT BUNDLE', badge: 'UUTUUS', tone: 'dark' },
+      { title: "WHEY & KREATIINI", badge: "-25%", tone: "lime" },
+      { title: "PRE-WORKOUT BUNDLE", badge: "UUTUUS", tone: "dark" },
     ],
   },
   {
-    id: 'lihaskasvu',
-    name: 'Lihaskasvu',
+    id: "lihaskasvu",
+    name: "Lihaskasvu",
     columns: [
       {
-        title: 'Voima & massa',
-        viewAll: 'Katso lihaskasvutuotteet',
-        items: ['Kreatiini', 'Heraproteiini (Whey)', 'Isolaatti', 'Massanlisääjät'],
+        title: "Voima & massa",
+        viewAll: "Katso lihaskasvutuotteet",
+        items: [
+          "Kreatiini",
+          "Heraproteiini (Whey)",
+          "Isolaatti",
+          "Massanlisääjät",
+        ],
       },
       {
-        title: 'Palautuminen',
-        viewAll: 'Katso palautuminen',
-        items: ['EAA & BCAA', 'Glutamiini', 'Palautusjuomat'],
+        title: "Palautuminen",
+        viewAll: "Katso palautuminen",
+        items: ["EAA & BCAA", "Glutamiini", "Palautusjuomat"],
       },
     ],
     visualCards: [
-      { title: 'KREATIINI', badge: 'SUOSITUIN', tone: 'light' },
-      { title: 'WHEY PROTEIN', badge: 'PROTEIINI', tone: 'light' },
+      { title: "KREATIINI", badge: "SUOSITUIN", tone: "light" },
+      { title: "WHEY PROTEIN", badge: "PROTEIINI", tone: "light" },
     ],
   },
   {
-    id: 'energia',
-    name: 'Energia',
+    id: "energia",
+    name: "Energia",
     columns: [
       {
-        title: 'Ennen treeniä',
-        viewAll: 'Katso energiatuotteet',
-        items: ['Pre-workout (PWO)', 'Kofeiinitabletit', 'Beeta-alaniini', 'Sitrulliini'],
+        title: "Ennen treeniä",
+        viewAll: "Katso energiatuotteet",
+        items: [
+          "Pre-workout (PWO)",
+          "Kofeiinitabletit",
+          "Beeta-alaniini",
+          "Sitrulliini",
+        ],
       },
     ],
     visualCards: [
-      { title: 'PRE-WORKOUT', badge: 'TEHOA', tone: 'lime' },
-      { title: 'ENERGIAJUOMAT', badge: '0 SOKERIA', tone: 'light' },
+      { title: "PRE-WORKOUT", badge: "TEHOA", tone: "lime" },
+      { title: "ENERGIAJUOMAT", badge: "0 SOKERIA", tone: "light" },
     ],
   },
   {
-    id: 'lisaravinteet',
-    name: 'Lisäravinteet',
+    id: "lisaravinteet",
+    name: "Lisäravinteet",
     columns: [
       {
-        title: 'Hyvinvointi',
-        viewAll: 'Katso kaikki lisäravinteet',
-        items: ['Monivitamiinit', 'Omega-3', 'Magnesium & sinkki', 'D-vitamiini'],
+        title: "Hyvinvointi",
+        viewAll: "Katso kaikki lisäravinteet",
+        items: [
+          "Monivitamiinit",
+          "Omega-3",
+          "Magnesium & sinkki",
+          "D-vitamiini",
+        ],
       },
     ],
     visualCards: [
-      { title: 'VITAMIINIT', badge: 'PERUS', tone: 'light' },
-      { title: 'OMEGA-3', badge: 'TERVEYS', tone: 'light' },
+      { title: "VITAMIINIT", badge: "PERUS", tone: "light" },
+      { title: "OMEGA-3", badge: "TERVEYS", tone: "light" },
     ],
   },
-  { id: 'varusteet', name: 'Shakerit & Varusteet', columns: [], visualCards: [] },
-  { id: 'patukat', name: 'Patukat & Välipalat', columns: [], visualCards: [] },
+  {
+    id: "varusteet",
+    name: "Shakerit & Varusteet",
+    columns: [],
+    visualCards: [],
+  },
+  { id: "patukat", name: "Patukat & Välipalat", columns: [], visualCards: [] },
 ];
 
 const FEATURED_CARDS = [
-  { title: 'KREATIINI', subtitle: 'Voimaa & tehoa', badge: 'TOP', tone: 'lime', filter: 'Kreatiini' },
-  { title: 'PRE-WORKOUT', subtitle: 'Fokus & energia', badge: 'PWO', tone: 'dark', filter: 'Pre-workout' },
-  { title: 'SHEIKKERIT', subtitle: 'Treenikassiin', badge: 'VARUSTE', tone: 'light', filter: 'Shakerit & Varusteet' },
-  { title: 'HERAPROTEIINI', subtitle: 'Palautumiseen', badge: 'WHEY', tone: 'light', filter: 'Heraproteiini' },
-  { title: 'EAA & BCAA', subtitle: 'Treenin aikana', badge: 'AMINO', tone: 'light', filter: 'EAA & BCAA' },
-  { title: 'PAKETIT', subtitle: 'Säästä enemmän', badge: 'DIILI', tone: 'lime', filter: 'KAMPANJAT' },
+  {
+    title: "KREATIINI",
+    subtitle: "Voimaa & tehoa",
+    badge: "TOP",
+    tone: "lime",
+    filter: "Kreatiini",
+  },
+  {
+    title: "PRE-WORKOUT",
+    subtitle: "Fokus & energia",
+    badge: "PWO",
+    tone: "dark",
+    filter: "Pre-workout",
+  },
+  {
+    title: "SHEIKKERIT",
+    subtitle: "Treenikassiin",
+    badge: "VARUSTE",
+    tone: "light",
+    filter: "Shakerit & Varusteet",
+  },
+  {
+    title: "HERAPROTEIINI",
+    subtitle: "Palautumiseen",
+    badge: "WHEY",
+    tone: "light",
+    filter: "Heraproteiini",
+  },
+  {
+    title: "EAA & BCAA",
+    subtitle: "Treenin aikana",
+    badge: "AMINO",
+    tone: "light",
+    filter: "EAA & BCAA",
+  },
+  {
+    title: "PAKETIT",
+    subtitle: "Säästä enemmän",
+    badge: "DIILI",
+    tone: "lime",
+    filter: "KAMPANJAT",
+  },
 ];
 
-const normalizeProduct = (raw, index) => {
-  const numericPrice =
-      raw?.price !== undefined && raw?.price !== null && raw?.price !== ''
-          ? Number(raw.price)
-          : raw?.price_cents !== undefined && raw?.price_cents !== null
-              ? Number(raw.price_cents) / 100
-              : 0;
-
-  const isActive =
-      raw?.isActive === true ||
-      raw?.isActive === 'true' ||
-      raw?.is_active === 1 ||
-      raw?.is_active === true ||
-      raw?.isActive === undefined;
-
+const normalizeProduct = (raw) => {
   return {
-    id: raw?.id ?? `prod-${index}`,
-    name: raw?.name ?? 'Nimetön tuote',
-    description: raw?.description ?? '',
-    sku: raw?.sku ?? '',
-    price: Number.isFinite(numericPrice) ? numericPrice : 0,
-    categoryId: raw?.categoryId ?? raw?.category_id ?? null,
-    categoryName:
-        raw?.categoryName ??
-        raw?.category_name ??
-        raw?.category?.name ??
-        '',
-    brandId: raw?.brandId ?? raw?.brand_id ?? null,
-    brandName: raw?.brandName ?? raw?.brand_name ?? raw?.brand?.name ?? '',
-    imageUrl: raw?.imageUrl ?? raw?.image_url ?? null,
-    isActive,
+    id: raw.variantId,
+    productId: raw.id,
+    variantId: raw.variantId,
+    name: raw.name,
+    description: raw.description ?? "",
+    sku: raw.sku,
+    price: Number(raw.priceCents) / 100,
+    categoryId: raw.categoryId,
+    categoryName: raw.categoryName ?? "",
+    brandId: raw.brandId,
+    brandName: raw.brandName ?? "",
+    imageUrl: raw.imageUrl ?? null,
+    isActive: Number(raw.isActive) === 1 && Number(raw.productIsActive) === 1,
   };
 };
 
-const formatEur = (value) => `${Number(value || 0).toFixed(2).replace('.', ',')} €`;
+const formatEur = (value) =>
+  `${Number(value || 0)
+    .toFixed(2)
+    .replace(".", ",")} €`;
 
 export default function Home() {
-  const [currentView, setCurrentView] = useState('home'); // 'home' | 'products' | 'cart' | 'checkout' | 'orderConfirmation' | 'auth'
-  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('');
-  const [selectedSubFilter, setSelectedSubFilter] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [currentView, setCurrentView] = useState("home"); // 'home' | 'products' | 'cart' | 'checkout' | 'orderConfirmation' | 'auth'
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("");
+  const [selectedSubFilter, setSelectedSubFilter] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState(null);
 
   const [products, setProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
-  const [productsError, setProductsError] = useState('');
+  const [productsError, setProductsError] = useState("");
 
   const [favorites, setFavorites] = useState([]);
   const [cartItems, setCartItems] = useState([]);
   const [selectedPickup, setSelectedPickup] = useState(null);
 
   const [currentUser, setCurrentUser] = useState(() => getSavedUser());
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
-  const [authForm, setAuthForm] = useState({ fullName: '', email: '', password: '' });
+  const [authMode, setAuthMode] = useState("login"); // 'login' | 'register'
+  const [authForm, setAuthForm] = useState({
+    fullName: "",
+    email: "",
+    password: "",
+  });
   const [authLoading, setAuthLoading] = useState(false);
-  const [authError, setAuthError] = useState('');
-  const [authNotice, setAuthNotice] = useState('');
+  const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
 
   const [checkoutForm, setCheckoutForm] = useState(() => ({
-    fullName: getSavedUser()?.fullName || '',
-    email: getSavedUser()?.email || '',
-    phone: '',
-    streetAddress: '',
-    postalCode: '',
-    city: '',
-    notes: '',
+    fullName: getSavedUser()?.fullName || "",
+    email: getSavedUser()?.email || "",
+    phone: "",
+    streetAddress: "",
+    postalCode: "",
+    city: "",
+    notes: "",
   }));
   const [orderSubmitting, setOrderSubmitting] = useState(false);
-  const [orderError, setOrderError] = useState('');
+  const [orderError, setOrderError] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState(null);
 
   const fetchLiveProducts = useCallback(async () => {
     setLoadingProducts(true);
-    setProductsError('');
+    setProductsError("");
     try {
       const data = await getProducts();
-      const list = Array.isArray(data) ? data : data?.products ?? [];
-      const activeOnly = list.map(normalizeProduct).filter((item) => item.isActive);
+      const list = Array.isArray(data) ? data : (data?.products ?? []);
+      const activeOnly = list
+        .map(normalizeProduct)
+        .filter((item) => item.isActive);
       setProducts(activeOnly);
     } catch (err) {
-      const fallbackActive = FALLBACK_PRODUCTS.map(normalizeProduct).filter((item) => item.isActive);
+      const fallbackActive = FALLBACK_PRODUCTS.map(normalizeProduct).filter(
+        (item) => item.isActive,
+      );
       setProducts(fallbackActive);
       setProductsError(
-          `Back-endiin ei saatu yhteyttä (${err?.message || 'palvelin ei vastaa'}). Näytetään väliaikaiset testituotteet.`
+        `Back-endiin ei saatu yhteyttä (${err?.message || "palvelin ei vastaa"}). Näytetään väliaikaiset testituotteet.`,
       );
     } finally {
       setLoadingProducts(false);
@@ -232,27 +288,27 @@ export default function Home() {
     fetchLiveProducts();
   }, [fetchLiveProducts]);
 
-  const openProductsView = (categoryLabel = '', subLabel = '') => {
+  const openProductsView = (categoryLabel = "", subLabel = "") => {
     setSelectedCategoryFilter(categoryLabel);
     setSelectedSubFilter(subLabel);
-    setCurrentView('products');
+    setCurrentView("products");
     setActiveCategory(null);
     fetchLiveProducts();
   };
 
   const openHomeView = () => {
-    setSelectedCategoryFilter('');
-    setSelectedSubFilter('');
-    setSearchQuery('');
-    setCurrentView('home');
+    setSelectedCategoryFilter("");
+    setSelectedSubFilter("");
+    setSearchQuery("");
+    setCurrentView("home");
     setActiveCategory(null);
   };
 
-  const openAuthView = (mode = 'login') => {
+  const openAuthView = (mode = "login") => {
     setAuthMode(mode);
-    setAuthError('');
-    setAuthNotice('');
-    setCurrentView('auth');
+    setAuthError("");
+    setAuthNotice("");
+    setCurrentView("auth");
     setActiveCategory(null);
   };
 
@@ -263,30 +319,30 @@ export default function Home() {
 
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
-    setAuthError('');
-    setAuthNotice('');
+    setAuthError("");
+    setAuthNotice("");
     setAuthLoading(true);
 
     try {
       const result =
-          authMode === 'register'
-              ? await registerUser(authForm)
-              : await loginUser(authForm);
+        authMode === "register"
+          ? await registerUser(authForm)
+          : await loginUser(authForm);
 
       setCurrentUser(result.user);
       setCheckoutForm((prev) => ({
         ...prev,
-        fullName: prev.fullName || result.user.fullName || '',
-        email: prev.email || result.user.email || '',
+        fullName: prev.fullName || result.user.fullName || "",
+        email: prev.email || result.user.email || "",
       }));
-      setAuthForm({ fullName: '', email: '', password: '' });
+      setAuthForm({ fullName: "", email: "", password: "" });
       setAuthNotice(
-          result.demo
-              ? `Kirjauduttu demotilillä (${result.user.email}).`
-              : `Kirjauduttu sisään käyttäjänä ${result.user.email}.`
+        result.demo
+          ? `Kirjauduttu demotilillä (${result.user.email}).`
+          : `Kirjauduttu sisään käyttäjänä ${result.user.email}.`,
       );
     } catch (err) {
-      setAuthError(err?.message || 'Kirjautuminen epäonnistui.');
+      setAuthError(err?.message || "Kirjautuminen epäonnistui.");
     } finally {
       setAuthLoading(false);
     }
@@ -295,18 +351,20 @@ export default function Home() {
   const handleLogout = () => {
     logoutUser();
     setCurrentUser(null);
-    setAuthNotice('Olet kirjautunut ulos.');
-    setAuthError('');
+    setAuthNotice("Olet kirjautunut ulos.");
+    setAuthError("");
   };
 
   const handleSearch = (e) => {
     e.preventDefault();
-    setCurrentView('products');
+    setCurrentView("products");
   };
 
   const toggleFavorite = (productId) => {
     setFavorites((prev) =>
-        prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
+      prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId],
     );
   };
 
@@ -315,7 +373,7 @@ export default function Home() {
       const existing = prev.find((row) => row.id === product.id);
       if (existing) {
         return prev.map((row) =>
-            row.id === product.id ? { ...row, quantity: row.quantity + 1 } : row
+          row.id === product.id ? { ...row, quantity: row.quantity + 1 } : row,
         );
       }
       return [
@@ -334,11 +392,13 @@ export default function Home() {
 
   const updateCartQuantity = (productId, delta) => {
     setCartItems((prev) =>
-        prev
-            .map((row) =>
-                row.id === productId ? { ...row, quantity: row.quantity + delta } : row
-            )
-            .filter((row) => row.quantity > 0)
+      prev
+        .map((row) =>
+          row.id === productId
+            ? { ...row, quantity: row.quantity + delta }
+            : row,
+        )
+        .filter((row) => row.quantity > 0),
     );
   };
 
@@ -347,13 +407,13 @@ export default function Home() {
   };
 
   const cartCount = useMemo(
-      () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
-      [cartItems]
+    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
+    [cartItems],
   );
 
   const cartTotal = useMemo(
-      () => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
-      [cartItems]
+    () => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    [cartItems],
   );
 
   const handleCheckoutChange = (e) => {
@@ -363,10 +423,10 @@ export default function Home() {
 
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
-    setOrderError('');
+    setOrderError("");
 
     if (cartItems.length === 0) {
-      setOrderError('Ostoskori on tyhjä.');
+      setOrderError("Ostoskori on tyhjä.");
       return;
     }
 
@@ -391,30 +451,33 @@ export default function Home() {
         quantity: item.quantity,
       })),
       totalPrice: Number(cartTotal.toFixed(2)),
-      status: 'pending',
+      status: "pending",
     };
 
     setOrderSubmitting(true);
     try {
       const response = await createOrder(orderPayload);
       setConfirmedOrder({
-        orderId: response?.id ?? response?.orderId ?? `AKT-${Date.now().toString().slice(-6)}`,
+        orderId:
+          response?.id ??
+          response?.orderId ??
+          `AKT-${Date.now().toString().slice(-6)}`,
         ...orderPayload,
       });
       setCartItems([]);
       setSelectedPickup(null);
       setCheckoutForm({
-        fullName: currentUser?.fullName || '',
-        email: currentUser?.email || '',
-        phone: '',
-        streetAddress: '',
-        postalCode: '',
-        city: '',
-        notes: '',
+        fullName: currentUser?.fullName || "",
+        email: currentUser?.email || "",
+        phone: "",
+        streetAddress: "",
+        postalCode: "",
+        city: "",
+        notes: "",
       });
-      setCurrentView('orderConfirmation');
+      setCurrentView("orderConfirmation");
     } catch (err) {
-      setOrderError(err?.message || 'Tilauksen lähettäminen epäonnistui.');
+      setOrderError(err?.message || "Tilauksen lähettäminen epäonnistui.");
     } finally {
       setOrderSubmitting(false);
     }
@@ -422,10 +485,14 @@ export default function Home() {
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const activeFilter = (selectedSubFilter || selectedCategoryFilter || '').toLowerCase();
+    const activeFilter = (
+      selectedSubFilter ||
+      selectedCategoryFilter ||
+      ""
+    ).toLowerCase();
 
     return products.filter((prod) => {
-      if (activeFilter === 'suosikit') {
+      if (activeFilter === "suosikit") {
         return favorites.includes(prod.id);
       }
 
@@ -436,850 +503,922 @@ export default function Home() {
         prod.brandName,
         prod.sku,
       ]
-          .join(' ')
-          .toLowerCase();
+        .join(" ")
+        .toLowerCase();
 
       const matchesQuery = !q || haystack.includes(q);
       const matchesFilter =
-          !activeFilter ||
-          activeFilter === 'kaikki' ||
-          activeFilter === 'kaikki tuotteet' ||
-          haystack.includes(activeFilter);
+        !activeFilter ||
+        activeFilter === "kaikki" ||
+        activeFilter === "kaikki tuotteet" ||
+        haystack.includes(activeFilter);
 
       return matchesQuery && matchesFilter;
     });
-  }, [products, searchQuery, selectedCategoryFilter, selectedSubFilter, favorites]);
+  }, [
+    products,
+    searchQuery,
+    selectedCategoryFilter,
+    selectedSubFilter,
+    favorites,
+  ]);
 
   const selectedCategoryDropdown = NAV_CATEGORIES.find(
-      (cat) => cat.id === activeCategory && (cat.columns.length > 0 || cat.visualCards.length > 0)
+    (cat) =>
+      cat.id === activeCategory &&
+      (cat.columns.length > 0 || cat.visualCards.length > 0),
   );
 
   return (
-      <div className="page-shell" onMouseLeave={() => setActiveCategory(null)}>
-        <div className="top-trust-bar">
-          <div className="container trust-inner">
-            <span>AKTIIVI — KREATIINIT, PRE-WORKOUT JA TREENIVARUSTEET</span>
-            <div className="trust-links">
-              <button
-                  type="button"
-                  className="link-reset-btn"
-                  onClick={() => openProductsView('KAMPANJAT', 'Viikon tarjoukset')}
-              >
-                Kampanjat
-              </button>
-              <button
-                  type="button"
-                  className="link-reset-btn"
-                  onClick={() => openProductsView('Kaikki tuotteet')}
-              >
-                Kaikki tuotteet
-              </button>
-              <button
-                  type="button"
-                  className="link-reset-btn"
-                  onClick={() => setCurrentView('cart')}
-              >
-                Ostoskori ({cartCount})
-              </button>
-            </div>
+    <div className="page-shell" onMouseLeave={() => setActiveCategory(null)}>
+      <div className="top-trust-bar">
+        <div className="container trust-inner">
+          <span>AKTIIVI — KREATIINIT, PRE-WORKOUT JA TREENIVARUSTEET</span>
+          <div className="trust-links">
+            <button
+              type="button"
+              className="link-reset-btn"
+              onClick={() => openProductsView("KAMPANJAT", "Viikon tarjoukset")}
+            >
+              Kampanjat
+            </button>
+            <button
+              type="button"
+              className="link-reset-btn"
+              onClick={() => openProductsView("Kaikki tuotteet")}
+            >
+              Kaikki tuotteet
+            </button>
+            <button
+              type="button"
+              className="link-reset-btn"
+              onClick={() => setCurrentView("cart")}
+            >
+              Ostoskori ({cartCount})
+            </button>
           </div>
         </div>
+      </div>
 
-        <header className="main-header">
-          <div className="container header-row">
-            <button
-                type="button"
-                className="brand-logo logo-btn"
-                onClick={openHomeView}
-            >
-              <span className="brand-mark">A</span>
-              <span className="brand-text">
+      <header className="main-header">
+        <div className="container header-row">
+          <button
+            type="button"
+            className="brand-logo logo-btn"
+            onClick={openHomeView}
+          >
+            <span className="brand-mark">A</span>
+            <span className="brand-text">
               <strong>AKTIIVI</strong>
               <small>SPORTS &amp; NUTRITION</small>
             </span>
+          </button>
+
+          <form className="header-search" onSubmit={handleSearch}>
+            <span className="search-loupe" aria-hidden="true">
+              🔍
+            </span>
+            <input
+              type="text"
+              placeholder="Etsi Aktiivista (esim. kreatiini, pre-workout, whey)"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (e.target.value.trim() && currentView !== "products") {
+                  setCurrentView("products");
+                }
+              }}
+            />
+          </form>
+
+          <div className="header-tools">
+            <button
+              type="button"
+              className="tool-btn"
+              onClick={() => openAuthView("login")}
+            >
+              <span aria-hidden="true">👤</span>
+              <span>{currentUser ? currentUser.fullName : "Kirjaudu"}</span>
             </button>
 
-            <form className="header-search" onSubmit={handleSearch}>
-              <span className="search-loupe" aria-hidden="true">🔍</span>
-              <input
-                  type="text"
-                  placeholder="Etsi Aktiivista (esim. kreatiini, pre-workout, whey)"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    if (e.target.value.trim() && currentView !== 'products') {
-                      setCurrentView('products');
-                    }
-                  }}
-              />
-            </form>
-
-            <div className="header-tools">
-              <button
-                  type="button"
-                  className="tool-btn"
-                  onClick={() => openAuthView('login')}
-              >
-                <span aria-hidden="true">👤</span>
-                <span>{currentUser ? currentUser.fullName : 'Kirjaudu'}</span>
-              </button>
-
-              <button
-                  type="button"
-                  className="tool-btn icon-only"
-                  onClick={() => openProductsView('Suosikit')}
-                  title="Suosikit"
-                  aria-label="Suosikit"
-              >
-                <span className="tool-icon" aria-hidden="true">♡</span>
-                {favorites.length > 0 && <span className="mini-pill">{favorites.length}</span>}
-              </button>
-
-              <button
-                  type="button"
-                  className="tool-btn icon-only"
-                  onClick={() => setCurrentView('cart')}
-                  title="Ostoskori"
-                  aria-label="Ostoskori"
-              >
-                <span className="tool-icon" aria-hidden="true">🛒</span>
-                <span className="cart-counter">{cartCount}</span>
-              </button>
-            </div>
-          </div>
-
-          <nav className="nav-strip" aria-label="Tuotekategoriat">
-            <div className="container nav-items">
-              {NAV_CATEGORIES.map((cat) => (
-                  <button
-                      key={cat.id}
-                      type="button"
-                      className={`nav-cat-btn ${cat.highlight ? 'nav-cat-highlight' : ''} ${
-                          activeCategory === cat.id ? 'is-open' : ''
-                      }`}
-                      onMouseEnter={() => setActiveCategory(cat.id)}
-                      onClick={() => openProductsView(cat.name)}
-                  >
-                    {cat.name}
-                  </button>
-              ))}
-            </div>
-          </nav>
-
-          {selectedCategoryDropdown && (
-              <div className="dropdown-panel">
-                <div className="container dropdown-grid">
-                  <div className="dropdown-links-col">
-                    {selectedCategoryDropdown.columns.map((col) => (
-                        <div key={col.title} className="link-group">
-                          <h4>{col.title}</h4>
-                          <button
-                              type="button"
-                              className="group-all link-reset-btn"
-                              onClick={() => openProductsView(selectedCategoryDropdown.name, col.title)}
-                          >
-                            {col.viewAll} &rsaquo;
-                          </button>
-                          <ul>
-                            {col.items.map((item) => (
-                                <li key={item}>
-                                  <button
-                                      type="button"
-                                      className="link-reset-btn"
-                                      onClick={() =>
-                                          openProductsView(selectedCategoryDropdown.name, item)
-                                      }
-                                  >
-                                    {item}
-                                  </button>
-                                </li>
-                            ))}
-                          </ul>
-                        </div>
-                    ))}
-                  </div>
-
-                  {selectedCategoryDropdown.visualCards.length > 0 && (
-                      <div className="dropdown-cards-col">
-                        {selectedCategoryDropdown.visualCards.map((card) => (
-                            <button
-                                key={card.title}
-                                type="button"
-                                className={`visual-tile tile-${card.tone} tile-btn`}
-                                onClick={() =>
-                                    openProductsView(selectedCategoryDropdown.name, card.title)
-                                }
-                            >
-                              <span className="tile-tag">{card.badge}</span>
-                              <strong>{card.title}</strong>
-                            </button>
-                        ))}
-                      </div>
-                  )}
-                </div>
-              </div>
-          )}
-        </header>
-
-        <div className="announcement-bar">
-          <div className="container">
-            AKTIIVI TREENIVIIKKO &amp; LOYALTY-PISTEET KÄYNNISSÄ —{' '}
             <button
-                type="button"
-                className="link-reset-btn inline-link"
-                onClick={() => openProductsView('KAMPANJAT')}
+              type="button"
+              className="tool-btn icon-only"
+              onClick={() => openProductsView("Suosikit")}
+              title="Suosikit"
+              aria-label="Suosikit"
             >
-              Katso diilit
+              <span className="tool-icon" aria-hidden="true">
+                ♡
+              </span>
+              {favorites.length > 0 && (
+                <span className="mini-pill">{favorites.length}</span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="tool-btn icon-only"
+              onClick={() => setCurrentView("cart")}
+              title="Ostoskori"
+              aria-label="Ostoskori"
+            >
+              <span className="tool-icon" aria-hidden="true">
+                🛒
+              </span>
+              <span className="cart-counter">{cartCount}</span>
             </button>
           </div>
         </div>
 
-        {currentView !== 'home' && (
-            <div className="breadcrumb-bar">
-              <div className="container breadcrumb-inner">
-                <button type="button" className="breadcrumb-link" onClick={openHomeView}>
-                  Etusivu
+        <nav className="nav-strip" aria-label="Tuotekategoriat">
+          <div className="container nav-items">
+            {NAV_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className={`nav-cat-btn ${cat.highlight ? "nav-cat-highlight" : ""} ${
+                  activeCategory === cat.id ? "is-open" : ""
+                }`}
+                onMouseEnter={() => setActiveCategory(cat.id)}
+                onClick={() => openProductsView(cat.name)}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+        </nav>
+
+        {selectedCategoryDropdown && (
+          <div className="dropdown-panel">
+            <div className="container dropdown-grid">
+              <div className="dropdown-links-col">
+                {selectedCategoryDropdown.columns.map((col) => (
+                  <div key={col.title} className="link-group">
+                    <h4>{col.title}</h4>
+                    <button
+                      type="button"
+                      className="group-all link-reset-btn"
+                      onClick={() =>
+                        openProductsView(
+                          selectedCategoryDropdown.name,
+                          col.title,
+                        )
+                      }
+                    >
+                      {col.viewAll} &rsaquo;
+                    </button>
+                    <ul>
+                      {col.items.map((item) => (
+                        <li key={item}>
+                          <button
+                            type="button"
+                            className="link-reset-btn"
+                            onClick={() =>
+                              openProductsView(
+                                selectedCategoryDropdown.name,
+                                item,
+                              )
+                            }
+                          >
+                            {item}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              {selectedCategoryDropdown.visualCards.length > 0 && (
+                <div className="dropdown-cards-col">
+                  {selectedCategoryDropdown.visualCards.map((card) => (
+                    <button
+                      key={card.title}
+                      type="button"
+                      className={`visual-tile tile-${card.tone} tile-btn`}
+                      onClick={() =>
+                        openProductsView(
+                          selectedCategoryDropdown.name,
+                          card.title,
+                        )
+                      }
+                    >
+                      <span className="tile-tag">{card.badge}</span>
+                      <strong>{card.title}</strong>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </header>
+
+      <div className="announcement-bar">
+        <div className="container">
+          AKTIIVI TREENIVIIKKO &amp; LOYALTY-PISTEET KÄYNNISSÄ —{" "}
+          <button
+            type="button"
+            className="link-reset-btn inline-link"
+            onClick={() => openProductsView("KAMPANJAT")}
+          >
+            Katso diilit
+          </button>
+        </div>
+      </div>
+
+      {currentView !== "home" && (
+        <div className="breadcrumb-bar">
+          <div className="container breadcrumb-inner">
+            <button
+              type="button"
+              className="breadcrumb-link"
+              onClick={openHomeView}
+            >
+              Etusivu
+            </button>
+            <span className="breadcrumb-sep">&rsaquo;</span>
+            {currentView === "cart" ? (
+              <span className="breadcrumb-current">Ostoskori</span>
+            ) : currentView === "checkout" ? (
+              <>
+                <button
+                  type="button"
+                  className="breadcrumb-link"
+                  onClick={() => setCurrentView("cart")}
+                >
+                  Ostoskori
                 </button>
                 <span className="breadcrumb-sep">&rsaquo;</span>
-                {currentView === 'cart' ? (
-                    <span className="breadcrumb-current">Ostoskori</span>
-                ) : currentView === 'checkout' ? (
-                    <>
-                      <button
-                          type="button"
-                          className="breadcrumb-link"
-                          onClick={() => setCurrentView('cart')}
-                      >
-                        Ostoskori
-                      </button>
-                      <span className="breadcrumb-sep">&rsaquo;</span>
-                      <span className="breadcrumb-current">Tilaus</span>
-                    </>
-                ) : currentView === 'orderConfirmation' ? (
-                    <span className="breadcrumb-current">Tilausvahvistus</span>
-                ) : currentView === 'auth' ? (
-                    <span className="breadcrumb-current">Kirjautuminen</span>
-                ) : (
-                    <>
-                      <button
-                          type="button"
-                          className="breadcrumb-link"
-                          onClick={() => openProductsView('Kaikki tuotteet', '')}
-                      >
-                        Tuotteet
-                      </button>
-                      {selectedCategoryFilter && (
-                          <>
-                            <span className="breadcrumb-sep">&rsaquo;</span>
-                            <button
-                                type="button"
-                                className="breadcrumb-link"
-                                onClick={() => openProductsView(selectedCategoryFilter, '')}
-                            >
-                              {selectedCategoryFilter}
-                            </button>
-                          </>
-                      )}
-                      {selectedSubFilter && (
-                          <>
-                            <span className="breadcrumb-sep">&rsaquo;</span>
-                            <span className="breadcrumb-current">{selectedSubFilter}</span>
-                          </>
-                      )}
-                    </>
+                <span className="breadcrumb-current">Tilaus</span>
+              </>
+            ) : currentView === "orderConfirmation" ? (
+              <span className="breadcrumb-current">Tilausvahvistus</span>
+            ) : currentView === "auth" ? (
+              <span className="breadcrumb-current">Kirjautuminen</span>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="breadcrumb-link"
+                  onClick={() => openProductsView("Kaikki tuotteet", "")}
+                >
+                  Tuotteet
+                </button>
+                {selectedCategoryFilter && (
+                  <>
+                    <span className="breadcrumb-sep">&rsaquo;</span>
+                    <button
+                      type="button"
+                      className="breadcrumb-link"
+                      onClick={() =>
+                        openProductsView(selectedCategoryFilter, "")
+                      }
+                    >
+                      {selectedCategoryFilter}
+                    </button>
+                  </>
                 )}
+                {selectedSubFilter && (
+                  <>
+                    <span className="breadcrumb-sep">&rsaquo;</span>
+                    <span className="breadcrumb-current">
+                      {selectedSubFilter}
+                    </span>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      <main className="container content-area">
+        {currentView === "home" && (
+          <>
+            <section className="promo-hero">
+              <article className="hero-panel panel-dark">
+                <span className="tag-lime">AKTIIVI JÄSENTARJOUS!</span>
+                <h2>
+                  <span className="text-red">20€</span> bonuskuponki
+                </h2>
+                <p>jokaisesta 100€ ostoksesta + kerää loyalty-pisteitä</p>
+                <button
+                  type="button"
+                  className="btn-light"
+                  onClick={() => openProductsView("Kaikki tuotteet")}
+                >
+                  Ostoksille &rarr;
+                </button>
+              </article>
+
+              <article className="hero-panel panel-accent">
+                <span className="tag-lime">VIIKON DIILI</span>
+                <h3>100% Creatine Monohydrate 500g</h3>
+                <div className="price-line">
+                  <span className="price-now">19,90€</span>
+                  <span className="price-off">-33%</span>
+                  <span className="price-was">Aiempi hinta 29,90€</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn-light"
+                  onClick={() => openProductsView("Kreatiini")}
+                >
+                  Osta tästä &rarr;
+                </button>
+              </article>
+            </section>
+
+            <section
+              className="showcase-section"
+              aria-label="Suositut kategoriat"
+            >
+              <div className="section-heading">
+                <h2>Suositut tuoteryhmät Aktiivissa</h2>
+                <button
+                  type="button"
+                  className="link-reset-btn"
+                  onClick={() => openProductsView("Kaikki tuotteet")}
+                >
+                  Katso kaikki tuotteet &rsaquo;
+                </button>
               </div>
-            </div>
+
+              <div className="showcase-grid">
+                {FEATURED_CARDS.map((card) => (
+                  <button
+                    key={card.title}
+                    type="button"
+                    className={`showcase-card card-${card.tone} card-btn`}
+                    onClick={() => openProductsView(card.title, card.filter)}
+                  >
+                    <span className="card-chip">{card.badge}</span>
+                    <strong>{card.title}</strong>
+                    <span>{card.subtitle}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </>
         )}
 
-        <main className="container content-area">
-          {currentView === 'home' && (
-              <>
-                <section className="promo-hero">
-                  <article className="hero-panel panel-dark">
-                    <span className="tag-lime">AKTIIVI JÄSENTARJOUS!</span>
-                    <h2>
-                      <span className="text-red">20€</span> bonuskuponki
-                    </h2>
-                    <p>jokaisesta 100€ ostoksesta + kerää loyalty-pisteitä</p>
-                    <button
-                        type="button"
-                        className="btn-light"
-                        onClick={() => openProductsView('Kaikki tuotteet')}
-                    >
-                      Ostoksille &rarr;
-                    </button>
-                  </article>
+        {currentView === "auth" && (
+          <section
+            className="auth-view"
+            aria-label="Kirjautuminen ja rekisteröityminen"
+          >
+            <div className="section-heading">
+              <h2>Asiakastili</h2>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={openHomeView}
+              >
+                Takaisin etusivulle
+              </button>
+            </div>
 
-                  <article className="hero-panel panel-accent">
-                    <span className="tag-lime">VIIKON DIILI</span>
-                    <h3>100% Creatine Monohydrate 500g</h3>
-                    <div className="price-line">
-                      <span className="price-now">19,90€</span>
-                      <span className="price-off">-33%</span>
-                      <span className="price-was">Aiempi hinta 29,90€</span>
-                    </div>
-                    <button
-                        type="button"
-                        className="btn-light"
-                        onClick={() => openProductsView('Kreatiini')}
-                    >
-                      Osta tästä &rarr;
-                    </button>
-                  </article>
-                </section>
-
-                <section className="showcase-section" aria-label="Suositut kategoriat">
-                  <div className="section-heading">
-                    <h2>Suositut tuoteryhmät Aktiivissa</h2>
-                    <button
-                        type="button"
-                        className="link-reset-btn"
-                        onClick={() => openProductsView('Kaikki tuotteet')}
-                    >
-                      Katso kaikki tuotteet &rsaquo;
-                    </button>
-                  </div>
-
-                  <div className="showcase-grid">
-                    {FEATURED_CARDS.map((card) => (
-                        <button
-                            key={card.title}
-                            type="button"
-                            className={`showcase-card card-${card.tone} card-btn`}
-                            onClick={() => openProductsView(card.title, card.filter)}
-                        >
-                          <span className="card-chip">{card.badge}</span>
-                          <strong>{card.title}</strong>
-                          <span>{card.subtitle}</span>
-                        </button>
-                    ))}
-                  </div>
-                </section>
-              </>
-          )}
-
-          {currentView === 'auth' && (
-              <section className="auth-view" aria-label="Kirjautuminen ja rekisteröityminen">
-                <div className="section-heading">
-                  <h2>Asiakastili</h2>
-                  <button type="button" className="secondary-btn" onClick={openHomeView}>
-                    Takaisin etusivulle
-                  </button>
-                </div>
-
-                <div className="auth-card">
-                  {currentUser ? (
-                      <div className="auth-signed-in-box">
-                        <span className="tag-lime">KIRJAUTUNEENA</span>
-                        <h3>Hei, {currentUser.fullName}!</h3>
-                        <p className="muted-subtitle">Sähköposti: {currentUser.email}</p>
-                        {authNotice && <p>{authNotice}</p>}
-                        <div className="products-actions">
-                          <button
-                              type="button"
-                              className="primary-btn"
-                              onClick={() => openProductsView('Kaikki tuotteet')}
-                          >
-                            Siirry tuotteisiin
-                          </button>
-                          <button
-                              type="button"
-                              className="secondary-btn"
-                              onClick={handleLogout}
-                          >
-                            Kirjaudu ulos
-                          </button>
-                        </div>
-                      </div>
-                  ) : (
-                      <>
-                        <div className="auth-tabs" role="tablist">
-                          <button
-                              type="button"
-                              role="tab"
-                              aria-selected={authMode === 'login'}
-                              className={`auth-tab-btn ${authMode === 'login' ? 'is-active' : ''}`}
-                              onClick={() => {
-                                setAuthMode('login');
-                                setAuthError('');
-                                setAuthNotice('');
-                              }}
-                          >
-                            Kirjaudu sisään
-                          </button>
-                          <button
-                              type="button"
-                              role="tab"
-                              aria-selected={authMode === 'register'}
-                              className={`auth-tab-btn ${authMode === 'register' ? 'is-active' : ''}`}
-                              onClick={() => {
-                                setAuthMode('register');
-                                setAuthError('');
-                                setAuthNotice('');
-                              }}
-                          >
-                            Luo tili
-                          </button>
-                        </div>
-
-                        {authError && (
-                            <div className="status-box error-box">
-                              <p>{authError}</p>
-                            </div>
-                        )}
-
-                        {authNotice && (
-                            <div className="warehouse-banner">
-                              <span>{authNotice}</span>
-                            </div>
-                        )}
-
-                        <form className="auth-form" onSubmit={handleAuthSubmit}>
-                          {authMode === 'register' && (
-                              <label className="form-field">
-                                <span>Koko nimi *</span>
-                                <input
-                                    type="text"
-                                    name="fullName"
-                                    required
-                                    value={authForm.fullName}
-                                    onChange={handleAuthChange}
-                                    placeholder="Esim. Matti Meikäläinen"
-                                />
-                              </label>
-                          )}
-
-                          <label className="form-field">
-                            <span>Sähköposti *</span>
-                            <input
-                                type="email"
-                                name="email"
-                                required
-                                value={authForm.email}
-                                onChange={handleAuthChange}
-                                placeholder="matti@esimerkki.fi"
-                            />
-                          </label>
-
-                          <label className="form-field">
-                            <span>Salasana *</span>
-                            <input
-                                type="password"
-                                name="password"
-                                required
-                                minLength={4}
-                                value={authForm.password}
-                                onChange={handleAuthChange}
-                                placeholder="••••••••"
-                            />
-                          </label>
-
-                          <button
-                              type="submit"
-                              className="primary-btn full-width"
-                              disabled={authLoading}
-                          >
-                            {authLoading
-                                ? 'Käsitellään...'
-                                : authMode === 'register'
-                                    ? 'Rekisteröidy'
-                                    : 'Kirjaudu sisään'}
-                          </button>
-                        </form>
-                      </>
-                  )}
-                </div>
-              </section>
-          )}
-
-          {currentView === 'products' && (
-              <section className="products-view" aria-label="Tuotteet">
-                <div className="section-heading">
-                  <div>
-                    <h2>
-                      {selectedSubFilter || selectedCategoryFilter || 'Kaikki tuotteet'}
-                    </h2>
-                    <p className="muted-subtitle">
-                      {loadingProducts
-                          ? 'Haetaan tuotteita...'
-                          : `${filteredProducts.length} tuotetta löytyi`}
-                    </p>
-                  </div>
+            <div className="auth-card">
+              {currentUser ? (
+                <div className="auth-signed-in-box">
+                  <span className="tag-lime">KIRJAUTUNEENA</span>
+                  <h3>Hei, {currentUser.fullName}!</h3>
+                  <p className="muted-subtitle">
+                    Sähköposti: {currentUser.email}
+                  </p>
+                  {authNotice && <p>{authNotice}</p>}
                   <div className="products-actions">
                     <button
-                        type="button"
-                        className="secondary-btn"
-                        onClick={fetchLiveProducts}
+                      type="button"
+                      className="primary-btn"
+                      onClick={() => openProductsView("Kaikki tuotteet")}
                     >
-                      Päivitä lista
+                      Siirry tuotteisiin
                     </button>
                     <button
-                        type="button"
-                        className="secondary-btn"
-                        onClick={openHomeView}
+                      type="button"
+                      className="secondary-btn"
+                      onClick={handleLogout}
                     >
-                      Takaisin etusivulle
+                      Kirjaudu ulos
                     </button>
                   </div>
                 </div>
-
-                {productsError && (
-                    <div className="warehouse-banner">
-                      <span>{productsError}</span>
-                    </div>
-                )}
-
-                {!loadingProducts && filteredProducts.length === 0 && (
-                    <div className="status-box">
-                      <p>
-                        Hakua tai suodatinta vastaavia aktiivisia tuotteita ei löytynyt.
-                      </p>
-                      <button
-                          type="button"
-                          className="secondary-btn"
-                          onClick={() => openProductsView('Kaikki tuotteet', '')}
-                      >
-                        Näytä kaikki tuotteet
-                      </button>
-                    </div>
-                )}
-
-                <div className="live-products-grid">
-                  {filteredProducts.map((product) => {
-                    const isFav = favorites.includes(product.id);
-                    return (
-                        <article key={product.id} className="product-card">
-                          <div className="product-thumb">
-                            {product.imageUrl ? (
-                                <img src={product.imageUrl} alt={product.name} />
-                            ) : (
-                                <div className="product-placeholder-img">
-                                  <span>{product.categoryName || product.sku || 'AKTIIVI'}</span>
-                                </div>
-                            )}
-                          </div>
-
-                          <div className="product-body">
-                            <div className="product-meta">
-                              {product.brandName && <span>{product.brandName}</span>}
-                              {product.categoryName && <span>{product.categoryName}</span>}
-                              {product.sku && <span>SKU: {product.sku}</span>}
-                            </div>
-
-                            <h3>{product.name}</h3>
-                            {product.description && (
-                                <p className="product-desc">{product.description}</p>
-                            )}
-
-                            <div className="product-footer">
-                              <strong className="product-price">{formatEur(product.price)}</strong>
-
-                              <div className="product-card-btns">
-                                <button
-                                    type="button"
-                                    className={`fav-btn ${isFav ? 'is-fav' : ''}`}
-                                    onClick={() => toggleFavorite(product.id)}
-                                    aria-label="Lisää suosikkeihin"
-                                >
-                                  {isFav ? '♥' : '♡'}
-                                </button>
-                                <button
-                                    type="button"
-                                    className="primary-btn"
-                                    onClick={() => addToCart(product)}
-                                >
-                                  Lisää koriin
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                    );
-                  })}
-                </div>
-              </section>
-          )}
-
-          {currentView === 'cart' && (
-              <section className="cart-view" aria-label="Ostoskori">
-                <div className="section-heading">
-                  <h2>Ostoskori</h2>
-                  <button type="button" className="secondary-btn" onClick={openHomeView}>
-                    Jatka ostoksia
-                  </button>
-                </div>
-
-                {cartItems.length === 0 ? (
-                    <div className="status-box">
-                      <p>Ostoskorisi on vielä tyhjä.</p>
-                      <button
-                          type="button"
-                          className="primary-btn"
-                          onClick={() => openProductsView('Kaikki tuotteet')}
-                      >
-                        Selaa tuotteita
-                      </button>
-                    </div>
-                ) : (
-                    <div className="cart-layout">
-                      <div className="cart-items-list">
-                        {cartItems.map((item) => (
-                            <div key={item.id} className="cart-item-row">
-                              <div className="cart-item-info">
-                                <strong>{item.name}</strong>
-                                {item.sku && <small>SKU: {item.sku}</small>}
-                                <span>{formatEur(item.price)} / kpl</span>
-                              </div>
-
-                              <div className="cart-item-controls">
-                                <button
-                                    type="button"
-                                    className="qty-btn"
-                                    onClick={() => updateCartQuantity(item.id, -1)}
-                                >
-                                  -
-                                </button>
-                                <span>{item.quantity}</span>
-                                <button
-                                    type="button"
-                                    className="qty-btn"
-                                    onClick={() => updateCartQuantity(item.id, 1)}
-                                >
-                                  +
-                                </button>
-                                <strong className="row-total">
-                                  {formatEur(item.price * item.quantity)}
-                                </strong>
-                                <button
-                                    type="button"
-                                    className="remove-btn"
-                                    onClick={() => removeFromCart(item.id)}
-                                >
-                                  Poista
-                                </button>
-                              </div>
-                            </div>
-                        ))}
-                      </div>
-
-                      <aside className="cart-summary">
-                        <h3>Yhteenveto</h3>
-                        <div className="summary-line">
-                          <span>Tuotteita yhteensä</span>
-                          <strong>{cartCount} kpl</strong>
-                        </div>
-                        <div className="summary-line">
-                          <span>Loppusumma</span>
-                          <strong>{formatEur(cartTotal)}</strong>
-                        </div>
-                        <button
-                            type="button"
-                            className="primary-btn full-width"
-                            onClick={() => {
-                              setOrderError('');
-                              setCurrentView('checkout');
-                            }}
-                        >
-                          Siirry kassalle
-                        </button>
-                      </aside>
-                    </div>
-                )}
-              </section>
-          )}
-
-          {currentView === 'checkout' && (
-              <section className="checkout-view" aria-label="Tilaus">
-                <div className="section-heading">
-                  <h2>Tilauksen tiedot</h2>
-                  <button
+              ) : (
+                <>
+                  <div className="auth-tabs" role="tablist">
+                    <button
                       type="button"
-                      className="secondary-btn"
-                      onClick={() => setCurrentView('cart')}
-                  >
-                    Takaisin ostoskoriin
-                  </button>
-                </div>
+                      role="tab"
+                      aria-selected={authMode === "login"}
+                      className={`auth-tab-btn ${authMode === "login" ? "is-active" : ""}`}
+                      onClick={() => {
+                        setAuthMode("login");
+                        setAuthError("");
+                        setAuthNotice("");
+                      }}
+                    >
+                      Kirjaudu sisään
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={authMode === "register"}
+                      className={`auth-tab-btn ${authMode === "register" ? "is-active" : ""}`}
+                      onClick={() => {
+                        setAuthMode("register");
+                        setAuthError("");
+                        setAuthNotice("");
+                      }}
+                    >
+                      Luo tili
+                    </button>
+                  </div>
 
-                <div className="warehouse-banner">
-                  <strong>Lähetyspiste:</strong> {WAREHOUSE_INFO.name} — {WAREHOUSE_INFO.address}
-                </div>
-
-                {orderError && (
+                  {authError && (
                     <div className="status-box error-box">
-                      <p>{orderError}</p>
+                      <p>{authError}</p>
                     </div>
-                )}
+                  )}
 
-                <div className="cart-layout">
-                  <form className="checkout-form" onSubmit={handlePlaceOrder}>
-                    <h3>Yhteys- ja toimitusosoite</h3>
+                  {authNotice && (
+                    <div className="warehouse-banner">
+                      <span>{authNotice}</span>
+                    </div>
+                  )}
 
-                    <div className="form-grid">
-                      <label className="form-field full-span">
+                  <form className="auth-form" onSubmit={handleAuthSubmit}>
+                    {authMode === "register" && (
+                      <label className="form-field">
                         <span>Koko nimi *</span>
                         <input
-                            type="text"
-                            name="fullName"
-                            required
-                            value={checkoutForm.fullName}
-                            onChange={handleCheckoutChange}
-                            placeholder="Esim. Matti Meikäläinen"
+                          type="text"
+                          name="fullName"
+                          required
+                          value={authForm.fullName}
+                          onChange={handleAuthChange}
+                          placeholder="Esim. Matti Meikäläinen"
                         />
                       </label>
+                    )}
 
-                      <label className="form-field">
-                        <span>Sähköposti *</span>
-                        <input
-                            type="email"
-                            name="email"
-                            required
-                            value={checkoutForm.email}
-                            onChange={handleCheckoutChange}
-                            placeholder="matti@esimerkki.fi"
-                        />
-                      </label>
+                    <label className="form-field">
+                      <span>Sähköposti *</span>
+                      <input
+                        type="email"
+                        name="email"
+                        required
+                        value={authForm.email}
+                        onChange={handleAuthChange}
+                        placeholder="matti@esimerkki.fi"
+                      />
+                    </label>
 
-                      <label className="form-field">
-                        <span>Puhelinnumero *</span>
-                        <input
-                            type="tel"
-                            name="phone"
-                            required
-                            value={checkoutForm.phone}
-                            onChange={handleCheckoutChange}
-                            placeholder="040 123 4567"
-                        />
-                      </label>
-
-                      <label className="form-field full-span">
-                        <span>Katuosoite *</span>
-                        <input
-                            type="text"
-                            name="streetAddress"
-                            required
-                            value={checkoutForm.streetAddress}
-                            onChange={handleCheckoutChange}
-                            placeholder="Esim. Mannerheimintie 10"
-                        />
-                      </label>
-
-                      <label className="form-field">
-                        <span>Postinumero *</span>
-                        <input
-                            type="text"
-                            name="postalCode"
-                            required
-                            value={checkoutForm.postalCode}
-                            onChange={handleCheckoutChange}
-                            placeholder="00100"
-                        />
-                      </label>
-
-                      <label className="form-field">
-                        <span>Kaupunki *</span>
-                        <input
-                            type="text"
-                            name="city"
-                            required
-                            value={checkoutForm.city}
-                            onChange={handleCheckoutChange}
-                            placeholder="Helsinki"
-                        />
-                      </label>
-
-                      <label className="form-field full-span">
-                        <span>Lisätiedot toimitukseen (valinnainen)</span>
-                        <textarea
-                            name="notes"
-                            rows="3"
-                            value={checkoutForm.notes}
-                            onChange={handleCheckoutChange}
-                            placeholder="Esim. ovikoodi tai toimitustoive"
-                        />
-                      </label>
-                    </div>
-
-                    <PostiPickupMap
-                        streetAddress={checkoutForm.streetAddress}
-                        postalCode={checkoutForm.postalCode}
-                        city={checkoutForm.city}
-                        selectedPickup={selectedPickup}
-                        onSelectPickup={setSelectedPickup}
-                    />
+                    <label className="form-field">
+                      <span>Salasana *</span>
+                      <input
+                        type="password"
+                        name="password"
+                        required
+                        minLength={4}
+                        value={authForm.password}
+                        onChange={handleAuthChange}
+                        placeholder="••••••••"
+                      />
+                    </label>
 
                     <button
-                        type="submit"
-                        className="primary-btn full-width"
-                        disabled={orderSubmitting}
+                      type="submit"
+                      className="primary-btn full-width"
+                      disabled={authLoading}
                     >
-                      {orderSubmitting ? 'Lähetetään tilausta...' : 'Vahvista tilaus'}
+                      {authLoading
+                        ? "Käsitellään..."
+                        : authMode === "register"
+                          ? "Rekisteröidy"
+                          : "Kirjaudu sisään"}
                     </button>
                   </form>
+                </>
+              )}
+            </div>
+          </section>
+        )}
 
-                  <aside className="cart-summary">
-                    <h3>Tilauksen yhteenveto</h3>
-                    <div className="checkout-items-mini">
-                      {cartItems.map((item) => (
-                          <div key={item.id} className="summary-line">
+        {currentView === "products" && (
+          <section className="products-view" aria-label="Tuotteet">
+            <div className="section-heading">
+              <div>
+                <h2>
+                  {selectedSubFilter ||
+                    selectedCategoryFilter ||
+                    "Kaikki tuotteet"}
+                </h2>
+                <p className="muted-subtitle">
+                  {loadingProducts
+                    ? "Haetaan tuotteita..."
+                    : `${filteredProducts.length} tuotetta löytyi`}
+                </p>
+              </div>
+              <div className="products-actions">
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={fetchLiveProducts}
+                >
+                  Päivitä lista
+                </button>
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={openHomeView}
+                >
+                  Takaisin etusivulle
+                </button>
+              </div>
+            </div>
+
+            {productsError && (
+              <div className="warehouse-banner">
+                <span>{productsError}</span>
+              </div>
+            )}
+
+            {!loadingProducts && filteredProducts.length === 0 && (
+              <div className="status-box">
+                <p>
+                  Hakua tai suodatinta vastaavia aktiivisia tuotteita ei
+                  löytynyt.
+                </p>
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => openProductsView("Kaikki tuotteet", "")}
+                >
+                  Näytä kaikki tuotteet
+                </button>
+              </div>
+            )}
+
+            <div className="live-products-grid">
+              {filteredProducts.map((product) => {
+                const isFav = favorites.includes(product.id);
+                return (
+                  <article key={product.id} className="product-card">
+                    <div className="product-thumb">
+                      {product.imageUrl ? (
+                        <img src={product.imageUrl} alt={product.name} />
+                      ) : (
+                        <div className="product-placeholder-img">
+                          <span>
+                            {product.categoryName || product.sku || "AKTIIVI"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="product-body">
+                      <div className="product-meta">
+                        {product.brandName && <span>{product.brandName}</span>}
+                        {product.categoryName && (
+                          <span>{product.categoryName}</span>
+                        )}
+                        {product.sku && <span>SKU: {product.sku}</span>}
+                      </div>
+
+                      <h3>{product.name}</h3>
+                      {product.description && (
+                        <p className="product-desc">{product.description}</p>
+                      )}
+
+                      <div className="product-footer">
+                        <strong className="product-price">
+                          {formatEur(product.price)}
+                        </strong>
+
+                        <div className="product-card-btns">
+                          <button
+                            type="button"
+                            className={`fav-btn ${isFav ? "is-fav" : ""}`}
+                            onClick={() => toggleFavorite(product.id)}
+                            aria-label="Lisää suosikkeihin"
+                          >
+                            {isFav ? "♥" : "♡"}
+                          </button>
+                          <button
+                            type="button"
+                            className="primary-btn"
+                            onClick={() => addToCart(product)}
+                          >
+                            Lisää koriin
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {currentView === "cart" && (
+          <section className="cart-view" aria-label="Ostoskori">
+            <div className="section-heading">
+              <h2>Ostoskori</h2>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={openHomeView}
+              >
+                Jatka ostoksia
+              </button>
+            </div>
+
+            {cartItems.length === 0 ? (
+              <div className="status-box">
+                <p>Ostoskorisi on vielä tyhjä.</p>
+                <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={() => openProductsView("Kaikki tuotteet")}
+                >
+                  Selaa tuotteita
+                </button>
+              </div>
+            ) : (
+              <div className="cart-layout">
+                <div className="cart-items-list">
+                  {cartItems.map((item) => (
+                    <div key={item.id} className="cart-item-row">
+                      <div className="cart-item-info">
+                        <strong>{item.name}</strong>
+                        {item.sku && <small>SKU: {item.sku}</small>}
+                        <span>{formatEur(item.price)} / kpl</span>
+                      </div>
+
+                      <div className="cart-item-controls">
+                        <button
+                          type="button"
+                          className="qty-btn"
+                          onClick={() => updateCartQuantity(item.id, -1)}
+                        >
+                          -
+                        </button>
+                        <span>{item.quantity}</span>
+                        <button
+                          type="button"
+                          className="qty-btn"
+                          onClick={() => updateCartQuantity(item.id, 1)}
+                        >
+                          +
+                        </button>
+                        <strong className="row-total">
+                          {formatEur(item.price * item.quantity)}
+                        </strong>
+                        <button
+                          type="button"
+                          className="remove-btn"
+                          onClick={() => removeFromCart(item.id)}
+                        >
+                          Poista
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <aside className="cart-summary">
+                  <h3>Yhteenveto</h3>
+                  <div className="summary-line">
+                    <span>Tuotteita yhteensä</span>
+                    <strong>{cartCount} kpl</strong>
+                  </div>
+                  <div className="summary-line">
+                    <span>Loppusumma</span>
+                    <strong>{formatEur(cartTotal)}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="primary-btn full-width"
+                    onClick={() => {
+                      setOrderError("");
+                      setCurrentView("checkout");
+                    }}
+                  >
+                    Siirry kassalle
+                  </button>
+                </aside>
+              </div>
+            )}
+          </section>
+        )}
+
+        {currentView === "checkout" && (
+          <section className="checkout-view" aria-label="Tilaus">
+            <div className="section-heading">
+              <h2>Tilauksen tiedot</h2>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => setCurrentView("cart")}
+              >
+                Takaisin ostoskoriin
+              </button>
+            </div>
+
+            <div className="warehouse-banner">
+              <strong>Lähetyspiste:</strong> {WAREHOUSE_INFO.name} —{" "}
+              {WAREHOUSE_INFO.address}
+            </div>
+
+            {orderError && (
+              <div className="status-box error-box">
+                <p>{orderError}</p>
+              </div>
+            )}
+
+            <div className="cart-layout">
+              <form className="checkout-form" onSubmit={handlePlaceOrder}>
+                <h3>Yhteys- ja toimitusosoite</h3>
+
+                <div className="form-grid">
+                  <label className="form-field full-span">
+                    <span>Koko nimi *</span>
+                    <input
+                      type="text"
+                      name="fullName"
+                      required
+                      value={checkoutForm.fullName}
+                      onChange={handleCheckoutChange}
+                      placeholder="Esim. Matti Meikäläinen"
+                    />
+                  </label>
+
+                  <label className="form-field">
+                    <span>Sähköposti *</span>
+                    <input
+                      type="email"
+                      name="email"
+                      required
+                      value={checkoutForm.email}
+                      onChange={handleCheckoutChange}
+                      placeholder="matti@esimerkki.fi"
+                    />
+                  </label>
+
+                  <label className="form-field">
+                    <span>Puhelinnumero *</span>
+                    <input
+                      type="tel"
+                      name="phone"
+                      required
+                      value={checkoutForm.phone}
+                      onChange={handleCheckoutChange}
+                      placeholder="040 123 4567"
+                    />
+                  </label>
+
+                  <label className="form-field full-span">
+                    <span>Katuosoite *</span>
+                    <input
+                      type="text"
+                      name="streetAddress"
+                      required
+                      value={checkoutForm.streetAddress}
+                      onChange={handleCheckoutChange}
+                      placeholder="Esim. Mannerheimintie 10"
+                    />
+                  </label>
+
+                  <label className="form-field">
+                    <span>Postinumero *</span>
+                    <input
+                      type="text"
+                      name="postalCode"
+                      required
+                      value={checkoutForm.postalCode}
+                      onChange={handleCheckoutChange}
+                      placeholder="00100"
+                    />
+                  </label>
+
+                  <label className="form-field">
+                    <span>Kaupunki *</span>
+                    <input
+                      type="text"
+                      name="city"
+                      required
+                      value={checkoutForm.city}
+                      onChange={handleCheckoutChange}
+                      placeholder="Helsinki"
+                    />
+                  </label>
+
+                  <label className="form-field full-span">
+                    <span>Lisätiedot toimitukseen (valinnainen)</span>
+                    <textarea
+                      name="notes"
+                      rows="3"
+                      value={checkoutForm.notes}
+                      onChange={handleCheckoutChange}
+                      placeholder="Esim. ovikoodi tai toimitustoive"
+                    />
+                  </label>
+                </div>
+
+                <PostiPickupMap
+                  streetAddress={checkoutForm.streetAddress}
+                  postalCode={checkoutForm.postalCode}
+                  city={checkoutForm.city}
+                  selectedPickup={selectedPickup}
+                  onSelectPickup={setSelectedPickup}
+                />
+
+                <button
+                  type="submit"
+                  className="primary-btn full-width"
+                  disabled={orderSubmitting}
+                >
+                  {orderSubmitting
+                    ? "Lähetetään tilausta..."
+                    : "Vahvista tilaus"}
+                </button>
+              </form>
+
+              <aside className="cart-summary">
+                <h3>Tilauksen yhteenveto</h3>
+                <div className="checkout-items-mini">
+                  {cartItems.map((item) => (
+                    <div key={item.id} className="summary-line">
                       <span>
                         {item.name} × {item.quantity}
                       </span>
-                            <strong>{formatEur(item.price * item.quantity)}</strong>
-                          </div>
-                      ))}
+                      <strong>{formatEur(item.price * item.quantity)}</strong>
                     </div>
-                    {selectedPickup && (
-                        <div className="summary-line">
-                          <span>Noutopiste</span>
-                          <strong>{selectedPickup.name}</strong>
-                        </div>
-                    )}
-                    <div className="summary-line summary-total-row">
-                      <span>Maksettavaa yhteensä</span>
-                      <strong>{formatEur(cartTotal)}</strong>
-                    </div>
-                    <small className="muted-subtitle">
-                      Demotilaus — maksua ei veloiteta. Tilaus siirtyy admin-hallintaan käsiteltäväksi.
-                    </small>
-                  </aside>
+                  ))}
                 </div>
-              </section>
-          )}
+                {selectedPickup && (
+                  <div className="summary-line">
+                    <span>Noutopiste</span>
+                    <strong>{selectedPickup.name}</strong>
+                  </div>
+                )}
+                <div className="summary-line summary-total-row">
+                  <span>Maksettavaa yhteensä</span>
+                  <strong>{formatEur(cartTotal)}</strong>
+                </div>
+                <small className="muted-subtitle">
+                  Demotilaus — maksua ei veloiteta. Tilaus siirtyy
+                  admin-hallintaan käsiteltäväksi.
+                </small>
+              </aside>
+            </div>
+          </section>
+        )}
 
-          {currentView === 'orderConfirmation' && confirmedOrder && (
-              <section className="confirmation-view" aria-label="Tilausvahvistus">
-                <div className="status-box confirmation-box">
-                  <span className="tag-lime">TILAUS VASTAANOTETTU</span>
-                  <h2>Kiitos tilauksestasi, {confirmedOrder.customer.fullName}!</h2>
-                  <p>
-                    Tilausnumero: <strong>{confirmedOrder.orderId}</strong>
-                  </p>
-                  <p>
-                    Lähetämme tilauksesi keskusvarastoltamme ({confirmedOrder.warehouse.address}) osoitteeseen{' '}
-                    <strong>
-                      {confirmedOrder.customer.streetAddress}, {confirmedOrder.customer.postalCode}{' '}
-                      {confirmedOrder.customer.city}
-                    </strong>
-                    .
-                  </p>
-                  {confirmedOrder.pickupPoint && (
-                      <p>
-                        Valittu noutopiste: <strong>{confirmedOrder.pickupPoint.name}</strong> (
-                        {confirmedOrder.pickupPoint.address})
-                      </p>
-                  )}
-                  <p>
-                    Loppusumma: <strong>{formatEur(confirmedOrder.totalPrice)}</strong>
-                  </p>
-                  <button type="button" className="primary-btn" onClick={openHomeView}>
-                    Palaa etusivulle
-                  </button>
-                </div>
-              </section>
-          )}
-        </main>
-      </div>
+        {currentView === "orderConfirmation" && confirmedOrder && (
+          <section className="confirmation-view" aria-label="Tilausvahvistus">
+            <div className="status-box confirmation-box">
+              <span className="tag-lime">TILAUS VASTAANOTETTU</span>
+              <h2>Kiitos tilauksestasi, {confirmedOrder.customer.fullName}!</h2>
+              <p>
+                Tilausnumero: <strong>{confirmedOrder.orderId}</strong>
+              </p>
+              <p>
+                Lähetämme tilauksesi keskusvarastoltamme (
+                {confirmedOrder.warehouse.address}) osoitteeseen{" "}
+                <strong>
+                  {confirmedOrder.customer.streetAddress},{" "}
+                  {confirmedOrder.customer.postalCode}{" "}
+                  {confirmedOrder.customer.city}
+                </strong>
+                .
+              </p>
+              {confirmedOrder.pickupPoint && (
+                <p>
+                  Valittu noutopiste:{" "}
+                  <strong>{confirmedOrder.pickupPoint.name}</strong> (
+                  {confirmedOrder.pickupPoint.address})
+                </p>
+              )}
+              <p>
+                Loppusumma:{" "}
+                <strong>{formatEur(confirmedOrder.totalPrice)}</strong>
+              </p>
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={openHomeView}
+              >
+                Palaa etusivulle
+              </button>
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
   );
 }

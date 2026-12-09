@@ -64,7 +64,7 @@ export const updateProductPrice = async (variantId, priceCents) => {
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
-                ...getAdminAuthHeaders(),
+                ...getAuthHeaders(),
             },
             body: JSON.stringify({ priceCents }),
         }
@@ -84,7 +84,7 @@ export const updateProductActiveStatus = async (variantId, isActive) => {
         method: "PATCH",
         headers: {
             "Content-Type": "application/json",
-            ...getAdminAuthHeaders(),
+            ...getAuthHeaders(),
         },
         body: JSON.stringify({ isActive }),
     });
@@ -101,7 +101,7 @@ export const updateProductActiveStatus = async (variantId, isActive) => {
 export const deleteProduct = async (productId) => {
     const response = await fetch(`${BASE_URL}/${productId}`, {
         method: "DELETE",
-        headers: getAdminAuthHeaders(),
+        headers: getAuthHeaders(),
     });
 
     const data = await response.json();
