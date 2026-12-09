@@ -15,7 +15,7 @@
 * **Admin-hallinta:** Tuotemerkkien ja kauppadatan hallinta (`DataList` / `DataModal`) suoraan MariaDB-tietokantaan.
 
 ## Suunnittelu ja Wireframe / Mockup -kuvat
-* [Projektin ulkoasu: Wireframe / Mockup (PDF)](file:///C:/Users/ivari/Downloads/Teht%C3%A4v%C3%A4_%20Projektin%20ulkoasu%20wireframe%20_%20mockup%20-%20Ryhm%C3%A4%208-1.pdf)
+* [Projektin ulkoasu: Wireframe / Mockup (PDF)](./docs/wireframe-mockup-ryhma-8.pdf)
 
 Projektin tekninen suunnittelu, tietokantakuvaus ja rajapintaesimerkit löytyvät myös `docs/`-kansiosta:
 * [Authentication API](./docs/AuthenticationAPI.md)
