@@ -1,35 +1,34 @@
 const BASE_URL = "/api/admin/products";
 
-const getAdminAuthHeaders = () => {
-  const token = localStorage.getItem("token");
-
-  if (!token) {
-    throw new Error(
-      'No authentication token found. Store the login token in localStorage as "token".',
-    );
-  }
-
-  return { Authorization: `Bearer ${token}` };
+const getAuthHeaders = () => {
+    const token = localStorage.getItem("token");
+    return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
 export const createProduct = async (product) => {
-  const formData = new FormData();
+    const formData = new FormData();
 
-  formData.append("name", product.name);
-  formData.append("description", product.description);
-  formData.append("brandId", product.brandId);
-  formData.append("categoryId", product.categoryId);
-  formData.append("sku", product.sku);
-  formData.append("price", product.price);
-  formData.append("isActive", String(product.isActive));
+    formData.append("name", product.name);
+    if (product.description !== undefined && product.description !== null) {
+        formData.append("description", product.description);
+    }
+    if (product.brandId !== undefined && product.brandId !== null && product.brandId !== "") {
+        formData.append("brandId", product.brandId);
+    }
+    formData.append("categoryId", product.categoryId);
+    formData.append("sku", product.sku);
+    formData.append("price", product.price);
+    formData.append("isActive", String(product.isActive));
 
-  if (product.image) {
-    formData.append("image", product.image);
-  }
+    if (product.image) {
+        formData.append("image", product.image);
+    }
 
     const response = await fetch(`${BASE_URL}`, {
         method: "POST",
-        headers: getAdminAuthHeaders(),
+        headers: {
+            ...getAuthHeaders(),
+        },
         body: formData,
     });
 
@@ -43,9 +42,13 @@ export const createProduct = async (product) => {
 };
 
 export const getProducts = async () => {
-    const response = await fetch(`${BASE_URL}`);
+    const response = await fetch(`${BASE_URL}`, {
+        headers: {
+            ...getAuthHeaders(),
+        },
+    });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
         throw new Error(data.error || "Failed to fetch products");
