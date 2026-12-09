@@ -39,16 +39,6 @@ const App = () => {
               path="categories"
               element={<DataList entity="categories" />}
             />
-
-            <Route
-              path="attributes"
-              element={<p>Attributes – Coming soon</p>}
-            />
-
-            <Route
-              path="attribute-values"
-              element={<p>Attribute Values – Coming soon</p>}
-            />
           </Route>
         </Route>
       </Routes>

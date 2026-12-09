@@ -3,8 +3,6 @@ import { NavLink, Outlet } from "react-router";
 const sections = [
   { path: "brands", name: "Brands" },
   { path: "categories", name: "Categories" },
-  { path: "attributes", name: "Attributes" },
-  { path: "attribute-values", name: "Attribute Values" },
 ];
 
 const ManageData = () => {

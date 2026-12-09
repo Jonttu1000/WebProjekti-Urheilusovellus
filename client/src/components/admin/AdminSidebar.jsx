@@ -14,20 +14,8 @@ const AdminSidebar = () => {
           </li>
 
           <li>
-            <NavLink className="admin-sidebar__link" to="/admin/variants">
-              Manage Variants
-            </NavLink>
-          </li>
-
-          <li>
             <NavLink className="admin-sidebar__link" to="/admin/orders">
               Manage Orders
-            </NavLink>
-          </li>
-
-          <li>
-            <NavLink className="admin-sidebar__link" to="/admin/analytics">
-              Analytics
             </NavLink>
           </li>
 
