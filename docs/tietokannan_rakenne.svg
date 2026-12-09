@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="553" viewBox="0 0 720 553" role="img" aria-labelledby="title">
+<title id="title">Urheilukaupan tietokannan rakenne</title>
+<rect width="720" height="553" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#1f2937">
+<rect x="16" y="16" width="688" height="103" rx="12" fill="#edf4ff" stroke="#91add2" stroke-width="1.5"/>
+<text x="36" y="48" font-size="21" font-weight="600">Käyttäjät ja autentikointi</text>
+<rect x="36" y="64" width="316" height="36" rx="6" fill="#dce9fa"/>
+<text x="194" y="87" text-anchor="middle" font-size="17">users</text>
+<rect x="368" y="64" width="316" height="36" rx="6" fill="#dce9fa"/>
+<text x="526" y="87" text-anchor="middle" font-size="17">user_credentials</text>
+<rect x="16" y="135" width="688" height="283" rx="12" fill="#f1faf4" stroke="#80b99a" stroke-width="1.5"/>
+<text x="36" y="167" font-size="21" font-weight="600">Tuotekatalogi</text>
+<rect x="36" y="183" width="316" height="36" rx="6" fill="#dcefe4"/>
+<text x="194" y="206" text-anchor="middle" font-size="17">brands</text>
+<rect x="368" y="183" width="316" height="36" rx="6" fill="#dcefe4"/>
+<text x="526" y="206" text-anchor="middle" font-size="17">categories</text>
+<rect x="36" y="228" width="316" height="36" rx="6" fill="#dcefe4"/>
+<text x="194" y="251" text-anchor="middle" font-size="17">products</text>
+<rect x="368" y="228" width="316" height="36" rx="6" fill="#dcefe4"/>
+<text x="526" y="251" text-anchor="middle" font-size="17">product_variants</text>
+<rect x="36" y="273" width="316" height="36" rx="6" fill="#dcefe4"/>
+<text x="194" y="296" text-anchor="middle" font-size="17">product_images</text>
+<rect x="368" y="273" width="316" height="36" rx="6" fill="#dcefe4"/>
+<text x="526" y="296" text-anchor="middle" font-size="17">variant_prices</text>
+<rect x="36" y="318" width="316" height="36" rx="6" fill="#dcefe4"/>
+<text x="194" y="341" text-anchor="middle" font-size="17">attributes</text>
+<rect x="368" y="318" width="316" height="36" rx="6" fill="#dcefe4"/>
+<text x="526" y="341" text-anchor="middle" font-size="17">attribute_values</text>
+<rect x="36" y="363" width="316" height="36" rx="6" fill="#dcefe4"/>
+<text x="194" y="386" text-anchor="middle" font-size="17">variant_attribute_values</text>
+<rect x="16" y="434" width="688" height="103" rx="12" fill="#fff8ed" stroke="#d0ac72" stroke-width="1.5"/>
+<text x="36" y="466" font-size="21" font-weight="600">Tilaukset</text>
+<rect x="36" y="482" width="316" height="36" rx="6" fill="#f5e7cc"/>
+<text x="194" y="505" text-anchor="middle" font-size="17">orders</text>
+<rect x="368" y="482" width="316" height="36" rx="6" fill="#f5e7cc"/>
+<text x="526" y="505" text-anchor="middle" font-size="17">order_items</text>
+</g>
+</svg>
