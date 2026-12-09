@@ -49,8 +49,6 @@ const App = () => {
               path="attribute-values"
               element={<p>Attribute Values – Coming soon</p>}
             />
-
-            <Route path="locations" element={<p>Locations – Coming soon</p>} />
           </Route>
         </Route>
       </Routes>

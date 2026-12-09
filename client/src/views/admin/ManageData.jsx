@@ -5,7 +5,6 @@ const sections = [
   { path: "categories", name: "Categories" },
   { path: "attributes", name: "Attributes" },
   { path: "attribute-values", name: "Attribute Values" },
-  { path: "locations", name: "Locations" },
 ];
 
 const ManageData = () => {

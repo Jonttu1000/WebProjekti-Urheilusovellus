@@ -82,7 +82,6 @@ export const createOrder = async (orderData) => {
     const [orderResult] = await connection.execute(
       `INSERT INTO orders (
         user_id,
-        pickup_location_id,
         pickup_osm_id,
         first_name,
         last_name,
@@ -95,7 +94,7 @@ export const createOrder = async (orderData) => {
         subtotal_cents,
         total_cents,
         status
-      ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMED')`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMED')`,
       [
         userId,
         pickupPoint.id,
