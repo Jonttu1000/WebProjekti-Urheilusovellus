@@ -267,7 +267,8 @@ CREATE TABLE cart_items (
 CREATE TABLE orders (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id BIGINT UNSIGNED NULL,
-    pickup_location_id BIGINT UNSIGNED NOT NULL,
+    pickup_location_id BIGINT UNSIGNED NULL,
+    pickup_osm_id VARCHAR(40) NULL,
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL,

@@ -1,7 +1,13 @@
 import { useState } from "react";
 import AddProductModal from "../../components/admin/AddProductModal.jsx";
 import { useEffect } from "react";
-import { createProduct, getProducts } from "../../services/productApi.js";
+import {
+  createProduct,
+  getProducts,
+  updateProductPrice,
+  updateProductActiveStatus,
+  deleteProduct,
+} from "../../services/productApi.js";
 import ProductRow from "../../components/admin/ProductRow.jsx";
 
 const ManageProducts = () => {
@@ -17,9 +23,9 @@ const ManageProducts = () => {
 
   // Haetaan tuotteet, kun komponentti renderöidään ensimmäisen kerran
   useEffect(() => {
-    const fetchProducts = async () => {
-      let cancelled = false;
+    let cancelled = false;
 
+    const fetchProducts = async () => {
       try {
         const data = await getProducts();
         if (!cancelled) {
@@ -34,12 +40,13 @@ const ManageProducts = () => {
           setLoading(false);
         }
       }
-
-      return () => {
-        cancelled = true;
-      };
     };
+
     fetchProducts();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleAddProduct = async (productData) => {
@@ -53,7 +60,82 @@ const ManageProducts = () => {
       setProducts(updatedProducts);
       setError("");
     } catch (err) {
-      setError("Product saved, but list refrash failed", err.message);
+      setError(`Product saved, but list refresh failed: ${err.message}`);
+    }
+  };
+
+  const handleEditPrice = async (product) => {
+    const newPrice = window.prompt(
+      "Enter new price (€):",
+      (Number(product.priceCents) / 100).toFixed(2),
+    );
+
+    if (newPrice === null) {
+      return;
+    }
+
+    const normalizedPrice = newPrice.trim().replace(",", ".");
+
+    if (!/^\d{1,6}(\.\d{1,2})?$/.test(normalizedPrice)) {
+      setError("Invalid price");
+      return;
+    }
+
+    const priceCents = Math.round(Number(normalizedPrice) * 100);
+
+    try {
+      setError("");
+      setMessage("");
+
+      await updateProductPrice(product.variantId, priceCents);
+
+      const updatedProducts = await getProducts();
+      setProducts(updatedProducts);
+
+      setMessage("Price updated successfully");
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleActiveChange = async (variantId, isActive) => {
+    try {
+      setError("");
+      setMessage("");
+
+      await updateProductActiveStatus(variantId, isActive);
+
+      const updatedProducts = await getProducts();
+      setProducts(updatedProducts);
+
+      setMessage("Product variant active status updated successfully");
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleDeleteProduct = async (product) => {
+    const confirmed = window.confirm(
+      `Delete "${product.name}" and all its variants?`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setError("");
+      setMessage("");
+
+      const result = await deleteProduct(product.id);
+
+      const updatedProducts = await getProducts();
+      setProducts(updatedProducts);
+      setPage(1);
+
+      setMessage(result.message);
+    } catch (err) {
+      setError(err.message);
     }
   };
 
@@ -139,12 +221,19 @@ const ManageProducts = () => {
                     <th>Price</th>
                     <th>Active</th>
                     <th>Stock</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {visibleProducts.map((product) => (
-                    <ProductRow key={product.variantId} product={product} />
+                    <ProductRow
+                      key={product.variantId}
+                      product={product}
+                      onDelete={handleDeleteProduct}
+                      onEdit={handleEditPrice}
+                      onActiveChange={handleActiveChange}
+                    />
                   ))}
                 </tbody>
               </table>
@@ -165,8 +254,8 @@ const ManageProducts = () => {
 
               {Array.from(
                 { length: visiblePageCount },
-                (_, i) => startPage + i
-              ).map((pageNum) => {
+                (_, i) => startPage + i,
+                      ).map((pageNum) => (
                 <button
                   key={pageNum}
                   type="button"
@@ -174,8 +263,8 @@ const ManageProducts = () => {
                   onClick={() => setPage(pageNum)}
                 >
                   {pageNum}
-                </button>;
-              })}
+                        </button>
+                      ))}
 
               <button
                 type="button"

@@ -113,8 +113,9 @@ export const getAllProducts = async () => {
     `SELECT
       p.id,
       p.name,
-      p.is_active AS isActive,
+      p.is_active AS productIsActive,
       v.id AS variantId,
+      v.is_active AS isActive,
       v.sku,
       vp.price_cents AS priceCents
     FROM products p
@@ -126,4 +127,85 @@ export const getAllProducts = async () => {
   );
 
   return rows;
+};
+
+export const updateProductPrice = async (variantId, priceCents) => {
+    const [result] = await pool.execute(
+        `UPDATE variant_prices
+         SET price_cents = ?
+         WHERE variant_id = ?`,
+        [priceCents, variantId]
+    );
+
+    return result.affectedRows > 0;
+};
+
+export const updateProductVariantActiveStatus = async (variantId, isActive) => {
+    const [result] = await pool.execute(
+        `UPDATE product_variants
+         SET is_active = ?
+         WHERE id = ?`,
+        [Number(isActive), variantId]
+    );
+
+    return result.affectedRows > 0;
+};
+
+export const deleteProduct = async (productId) => {
+    const connection = await pool.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        // Haetaan tuotteen variantit
+        const [variants] = await connection.execute(
+            "SELECT id FROM product_variants WHERE product_id = ?",
+            [productId]
+        );
+
+        // Poistetaan tuotteeseen liittyvät kuvat
+        await connection.execute(
+            "DELETE FROM product_images WHERE product_id = ?",
+            [productId]
+        );
+
+        // Poistetaan variantit ja niiden riippuvuudet
+        for (const variant of variants) {
+
+            await connection.execute(
+                "DELETE FROM product_variants WHERE id = ?",
+                [variant.id]
+            );
+        }
+
+        // Poistetaan itse tuote
+        await connection.execute(
+            "DELETE FROM products WHERE id = ?",
+            [productId]
+        );
+
+        await connection.commit();
+
+        return "deleted";
+
+    } catch (error) {
+        await connection.rollback();
+
+        // Jos viiteavain estää poistamisen, deaktivoidaan tuote
+        if (error.code === "ER_ROW_IS_REFERENCED_2") {
+            const [result] = await connection.execute(
+                "UPDATE products SET is_active = 0 WHERE id = ?",
+                [productId]
+            );
+
+            return result.affectedRows > 0
+                ? "deactivated"
+                : null;
+        }
+
+        throw error;
+
+    } finally {
+        connection.release();
+    }
 };

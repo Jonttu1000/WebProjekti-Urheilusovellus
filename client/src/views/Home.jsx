@@ -93,7 +93,6 @@ export default function Home() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    console.log('Haku Aktiivissa:', searchQuery);
   };
 
   return (

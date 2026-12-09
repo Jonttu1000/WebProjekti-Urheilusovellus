@@ -5,6 +5,8 @@ import AdminLayout from "./components/AdminLayout.jsx";
 import ManageProducts from "./views/admin/ManageProducts.jsx";
 import ManageData from "./views/admin/ManageData.jsx";
 import DataList from "./views/admin/DataList.jsx";
+import ManageOrders from "./views/admin/ManageOrders.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 const App = () => {
   return (
@@ -14,10 +16,19 @@ const App = () => {
         <Route path="/" element={<Home />} />
 
         {/* Admin-hallinta */}
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Navigate to="products" replace />} />
 
           <Route path="products" element={<ManageProducts />} />
+
+          <Route path="orders" element={<ManageOrders />} />
 
           <Route path="data" element={<ManageData />}>
             <Route index element={<Navigate to="brands" replace />} />

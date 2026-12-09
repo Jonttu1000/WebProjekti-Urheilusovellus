@@ -1,11 +1,16 @@
 import { Router } from "express";
-import { body } from "express-validator";
-
 import { validateRequest } from "../middlewares/validation.js";
 import { uploadProductImage } from "../middlewares/productUpload.js";
-import { postProduct, getProducts } from "../controllers/productController.js";
+import {
+  postProduct,
+  getProducts,
+  patchProductPrice,
+  patchProductActiveStatus,
+  removeProduct,
+} from "../controllers/productController.js";
 import { authenticateToken } from "../middlewares/authentication.js";
 import { requireAdmin } from "../middlewares/requireAdmin.js";
+import { body, param } from "express-validator";
 
 const router = Router();
 
@@ -53,6 +58,23 @@ const productFields = [
     .withMessage("Invalid active status"),
 ];
 
+const priceFields = [
+    param("variantId")
+        .isInt({ min: 1 })
+        .toInt(),
+
+    body("priceCents")
+        .isInt({ min: 0, max: 99999999 })
+        .toInt()
+];
+
+const activeStatusFields = [
+  param("variantId").isInt({ min: 1 }).toInt(),
+  body("isActive")
+    .isBoolean({ strict: true })
+    .withMessage("Invalid active status"),
+];
+
 router.post("/",
   authenticateToken,
   requireAdmin,
@@ -60,6 +82,33 @@ router.post("/",
   productFields,
   validateRequest,
   postProduct
+);
+
+router.patch(
+    "/variants/:variantId/price",
+    authenticateToken,
+    requireAdmin,
+    priceFields,
+    validateRequest,
+    patchProductPrice
+);
+
+router.patch(
+  "/variants/:variantId/active",
+  authenticateToken,
+  requireAdmin,
+  activeStatusFields,
+  validateRequest,
+  patchProductActiveStatus
+);
+
+router.delete(
+    "/:id",
+    authenticateToken,
+    requireAdmin,
+    param("id").isInt({ min: 1 }).toInt(),
+    validateRequest,
+    removeProduct
 );
 
 router.get("/", getProducts);

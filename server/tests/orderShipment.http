@@ -1,0 +1,21 @@
+### Login
+# @name login
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@example.com",
+    "password": "12345"
+}
+
+### Get all orders
+GET http://localhost:3000/api/admin/orders
+Authorization: Bearer {{login.response.body.token}}
+
+### Ship order
+PATCH http://localhost:3000/api/admin/orders/1/ship
+Authorization: Bearer {{login.response.body.token}}
+
+### Get updated orders
+GET http://localhost:3000/api/admin/orders
+Authorization: Bearer {{login.response.body.token}}

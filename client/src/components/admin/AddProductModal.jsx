@@ -20,6 +20,7 @@ const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [optionsError, setOptionsError] = useState("");
 
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -37,10 +38,11 @@ const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
       if (!cancelled) {
         setBrands(brandsData);
         setCategories(categoriesData.filter((category) => category.is_active));
+        setOptionsError("");
       }
     }).catch((error) => {
       if (!cancelled) {
-        setLoadingOptions(false);
+        setOptionsError(error.message);
       }
     }).finally(() => {
       if (!cancelled) {
@@ -63,7 +65,6 @@ const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
   // Käsitellään kaikkien tekstikenttien ja checkboxin muutokset
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
-    //console.log('handleChange:', { name, value, type, checked });
     setForm((previous) => ({
       ...previous,
       [name]: type === "checkbox" ? checked : value,
@@ -117,6 +118,8 @@ const AddProductModal = ({ isOpen, onClose, onSubmit }) => {
       </header>
 
       <form className="admin-form" onSubmit={handleSubmit}>
+        {optionsError && <p role="alert">{optionsError}</p>}
+
         <div className="admin-form__group">
           <label htmlFor="product-name">Product Name</label>
           <input

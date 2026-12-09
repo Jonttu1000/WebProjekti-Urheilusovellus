@@ -30,7 +30,6 @@ const DataModal = ({ entity, editingRow, rows, onClose, onSave }) => {
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
 
-    console.log("handleChange:", { name, value, type, checked });
     setForm((previous) => ({
       ...previous,
       [name]: type === "checkbox" ? checked : value,
